@@ -1,12 +1,13 @@
 import type { Role } from "./auth-types";
 import {
+  canAccessDmManage,
   canAccessExecOverview,
   canAccessHomepageManage,
   canAccessSupervisorNav,
   canAccessWorkProgram,
 } from "./auth-types";
 import { EXEC_NAV } from "./exec-nav";
-import { manageNavItems } from "./manage-nav";
+import { DM_HOME, manageNavItems } from "./manage-nav";
 import { SUPERVISOR_NAV } from "./supervisor-nav";
 import { NAV, type NavChild } from "./site";
 import { WORK_NAV_GROUPS } from "./work-nav";
@@ -104,6 +105,19 @@ export function buildSitemapSections(role?: Role | null, username?: string | nul
       innerBannerI18n: "sitemap.manageHome",
       innerBannerHref: "/manage/cms",
       columns: manageSitemapColumns(),
+    });
+  }
+
+  if (canAccessDmManage(role)) {
+    sections.push({
+      titleI18n: "manage.dm",
+      columns: [
+        {
+          titleI18n: "manage.dm",
+          href: DM_HOME,
+          children: [{ href: DM_HOME, label: "manage.dm", i18n: "manage.dm" }],
+        },
+      ],
     });
   }
 

@@ -124,6 +124,80 @@ export async function sendInquiryAnswerSms(input: {
   }
 }
 
+/** 스태프 DM관리 — SMS/LMS 또는 JPG(≤200KB) 첨부 시 MMS */
+export async function sendStaffDm(input: {
+  to: string[];
+  text: string;
+  subject?: string;
+  imagePath?: string;
+}): Promise<SmsSendResult & { type?: "SMS" | "LMS" | "MMS"; count?: number }> {
+  const apiKey = process.env.SOLAPI_API_KEY?.trim() ?? "";
+  const apiSecret = process.env.SOLAPI_API_SECRET?.trim() ?? "";
+  const from = solapiFromNumber();
+  const recipients = input.to.map((row) => normalizeKrPhone(row)).filter((v): v is string => Boolean(v));
+  const text = input.text.trim();
+  const subject = input.subject?.trim() || undefined;
+
+  if (!apiKey || !apiSecret || !from) {
+    return {
+      ok: false,
+      skipped: true,
+      error: "솔라피 설정이 없습니다. SOLAPI_API_KEY·SOLAPI_API_SECRET을 확인해 주세요.",
+    };
+  }
+  if (!recipients.length) {
+    return { ok: false, error: "수신번호가 올바르지 않습니다." };
+  }
+  if (!text) {
+    return { ok: false, error: "본문을 입력해 주세요." };
+  }
+  if (text.length > 1900) {
+    return { ok: false, error: "본문이 너무 깁니다. 1900자 이하로 줄여 주세요." };
+  }
+
+  try {
+    const service = new SolapiMessageService(apiKey, apiSecret);
+    let imageId: string | undefined;
+    if (input.imagePath) {
+      const uploaded = await service.uploadFile(input.imagePath, "MMS");
+      imageId = uploaded?.fileId ? String(uploaded.fileId) : undefined;
+      if (!imageId) return { ok: false, error: "MMS 이미지 업로드에 실패했습니다." };
+    }
+
+    const payload: {
+      to: string | string[];
+      from: string;
+      text: string;
+      subject?: string;
+      imageId?: string;
+    } = {
+      to: recipients.length === 1 ? recipients[0]! : recipients,
+      from,
+      text,
+    };
+    if (subject) payload.subject = subject;
+    if (imageId) payload.imageId = imageId;
+
+    const result = await service.send(payload);
+    const groupId =
+      result && typeof result === "object" && "groupId" in result
+        ? String((result as { groupId?: string }).groupId ?? "")
+        : undefined;
+    const type = imageId ? "MMS" : text.length > 45 || subject ? "LMS" : "SMS";
+    return {
+      ok: true,
+      to: recipients.join(","),
+      groupId: groupId || undefined,
+      type,
+      count: recipients.length,
+    };
+  } catch (error) {
+    const detail = formatSolapiError(error);
+    console.error("[solapi] dm send failed", detail);
+    return { ok: false, error: detail };
+  }
+}
+
 function formatSolapiError(error: unknown): string {
   if (error && typeof error === "object") {
     const failedList = (error as { failedMessageList?: unknown }).failedMessageList;

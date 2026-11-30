@@ -1,12 +1,13 @@
 import type { Role } from "./auth-types";
 import {
+  canAccessDmManage,
   canAccessExecOverview,
   canAccessHomepageManage,
   canAccessSupervisorNav,
   canAccessWorkProgram,
 } from "./auth-types";
 import { EXEC_NAV } from "./exec-nav";
-import { manageNavItems, MANAGE_HOME } from "./manage-nav";
+import { DM_HOME, manageNavItems, MANAGE_HOME } from "./manage-nav";
 import { SUPERVISOR_HOME, SUPERVISOR_NAV } from "./supervisor-nav";
 import { WORK_NAV, WORK_NAV_GROUPS } from "./work-nav";
 
@@ -244,7 +245,7 @@ export function sitemapMenus(role?: Role | null, username?: string | null): Site
       children: item.children ?? [],
     });
   }
-  // AMP-147/149: 홈페이지관리 → 업무프로그램(1탑) → 경영관리 → 슈퍼바이저
+  // AMP-147/149/168: 홈페이지관리 → DM관리 → 업무프로그램(1탑) → 경영관리 → 슈퍼바이저
   if (canAccessHomepageManage(role)) {
     menus.push({
       href: MANAGE_HOME,
@@ -255,6 +256,14 @@ export function sitemapMenus(role?: Role | null, username?: string | null): Site
         label: item.i18n,
         i18n: item.i18n,
       })),
+    });
+  }
+  if (canAccessDmManage(role)) {
+    menus.push({
+      href: DM_HOME,
+      i18n: "manage.dm",
+      tone: "support",
+      children: [{ href: DM_HOME, label: "manage.dm", i18n: "manage.dm" }],
     });
   }
   if (canAccessWorkProgram(role, username)) {
@@ -349,8 +358,8 @@ export function publicGnbItems(): NavItem[] {
 }
 
 /**
- * AMP-147: 로그인 역할별 GNB (게스트=공개 홈 메뉴만 · 레이아웃 변경 없음).
- * 스태프 추가는 갤러리 오른쪽에 삽입.
+ * AMP-147/168: 로그인 역할별 GNB (게스트=공개 홈 메뉴만 · 레이아웃 변경 없음).
+ * 스태프 추가는 갤러리 오른쪽에 삽입. 사이트맵은 헤더 우측 유틸 유지.
  */
 export function publicGnbItemsForRole(role?: Role | null, username?: string | null): NavItem[] {
   const items = [...publicGnbItems()];
@@ -367,6 +376,15 @@ export function publicGnbItemsForRole(role?: Role | null, username?: string | nu
         label: item.i18n,
         i18n: item.i18n,
       })),
+    });
+  }
+
+  if (canAccessDmManage(role)) {
+    extras.push({
+      href: DM_HOME,
+      label: "DM관리",
+      i18n: "manage.dm",
+      tone: "support",
     });
   }
 

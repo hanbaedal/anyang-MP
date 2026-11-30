@@ -1,6 +1,8 @@
 import { CMS_SLUGS } from "./cms-types";
 
 export const MANAGE_HOME = "/manage";
+/** AMP-168: Solapi MMS DM 관리 */
+export const DM_HOME = "/manage/dm";
 
 export type ManageNavItem = { href: string; i18n: string };
 

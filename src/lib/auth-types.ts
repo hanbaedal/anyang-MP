@@ -27,12 +27,12 @@ export function isStatusStaff(role: Role | string | undefined | null): role is "
 }
 
 /**
- * AMP-147 역할 메뉴 매트릭스 (게스트 홈 레이아웃과 무관 — GNB만)
- * - guest: 홈(공개) 메뉴만
- * - anyang001 admin: 홈 + 홈페이지관리
- * - anyang005 admin: 홈 + 관리 + 계약수납·거래처품목·주문재고
- * - ceo (ceoisme): 위 + 경영관리
- * - supervisor: 전부 + 슈퍼바이저
+ * AMP-147/168 역할 메뉴 매트릭스 (게스트 홈 레이아웃과 무관 — GNB만)
+ * - guest: 공개 홈 메뉴만
+ * - admin: 공개 + 홈페이지관리(CMS) + DM관리 — 업무/경영/슈퍼바이저 없음
+ * - ceo: 공개 + CMS + DM + 업무 + 경영관리
+ * - supervisor: 위 + 슈퍼바이저
+ * 사이트맵 유틸 링크는 헤더 우측 유지
  */
 
 /** 홈페이지 관리 GNB — admin·ceo·supervisor */
@@ -40,19 +40,17 @@ export function canAccessHomepageManage(role?: Role | string | null) {
   return isCmsStaff(role);
 }
 
+/** DM관리(Solapi MMS) GNB — admin·ceo·supervisor */
+export function canAccessDmManage(role?: Role | string | null) {
+  return isCmsStaff(role);
+}
+
 /**
  * 업무(계약수납·거래처품목·주문재고) GNB.
- * - ceo·supervisor: 항상
- * - admin: WORK_PROGRAM_ADMINS(기본 anyang005)만 (anyang001 제외)
+ * AMP-168: admin 제외 — ceo·supervisor만
  */
-export function canAccessWorkProgram(role?: Role | string | null, username?: string | null) {
-  if (role === "ceo" || role === "supervisor") return true;
-  if (role !== "admin") return false;
-  const allow = (process.env.WORK_PROGRAM_ADMINS || "anyang005")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return allow.includes(String(username || "").trim().toLowerCase());
+export function canAccessWorkProgram(role?: Role | string | null, _username?: string | null) {
+  return role === "ceo" || role === "supervisor";
 }
 
 /** 경영관리 GNB — ceo·supervisor */

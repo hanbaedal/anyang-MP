@@ -27,8 +27,11 @@ export function SiteHeader({
   const guestPath = isGuestLocalePath(pathname);
   const chrome = guestPath ? t : tKo;
   const staff = signedIn && isStaffRole(role);
-  /** AMP-150: 국기는 게스트만 — 스태프 로그인 시 숨김 */
-  const showFlags = !signedIn;
+  /**
+   * AMP-150/168: 국기·다국어는 게스트 공개만.
+   * 스태프 로그인 또는 /manage(홈페이지관리·CMS·DM 등) 경로에서는 숨김.
+   */
+  const showFlags = !signedIn && guestPath;
 
   return (
     <header className="site-header-shell shrink-0 overflow-visible">
