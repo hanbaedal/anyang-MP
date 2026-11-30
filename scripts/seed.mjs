@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Atlas DB를 비우고 1차 홈페이지용 notices / inquiries / faq / members / staff / cms / gallery 를 만듭니다.
+ * Atlas DB를 비우고 1차 홈페이지용 notices / inquiries / faq / staff / cms / gallery 를 만듭니다.
  * 직원 계정은 SUPERVISOR_ID, SUPERVISOR_PASSWORD, ADMIN_SEED, CEO_ID, CEO_PASSWORD 환경변수로만 넣습니다. 평문 비번은 로그에 찍지 않습니다.
  * 사용: MONGODB_URI=... npm run seed
  */
@@ -107,7 +107,6 @@ try {
   const noticesCol = db.collection("notices");
   const inquiriesCol = db.collection("inquiries");
   const faqCol = db.collection("faq");
-  const membersCol = db.collection("members");
   const staffCol = db.collection("staff");
   const cmsCol = db.collection("cms");
   const galleryCol = db.collection("gallery");
@@ -132,14 +131,12 @@ try {
   await inquiriesCol.createIndex({ id: 1 }, { unique: true, sparse: true });
   await faqCol.createIndex({ createdAt: -1 });
   await faqCol.createIndex({ id: 1 }, { unique: true, sparse: true });
-  await membersCol.createIndex({ username: 1 }, { unique: true });
-  await membersCol.createIndex({ phone: 1 }, { unique: true });
   await staffCol.createIndex({ username: 1 }, { unique: true });
   await cmsCol.createIndex({ slug: 1 }, { unique: true });
   await galleryCol.createIndex({ id: 1 }, { unique: true, sparse: true });
 
   console.log(
-    `notices ${noticeDocs.length}건, faq ${faqDocs.length}건, staff ${staff.length}명, inquiries/members/cms/gallery 컬렉션을 만들었습니다.`,
+    `notices ${noticeDocs.length}건, faq ${faqDocs.length}건, staff ${staff.length}명, inquiries/cms/gallery 컬렉션을 만들었습니다.`,
   );
   if (!staff.length) {
     console.log("직원 시드가 비었습니다. SUPERVISOR_ID / SUPERVISOR_PASSWORD / ADMIN_SEED / CEO_ID / CEO_PASSWORD 를 넣고 다시 실행하세요.");

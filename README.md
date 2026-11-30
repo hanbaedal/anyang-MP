@@ -56,7 +56,7 @@ npm run dev
 
 ## MongoDB 초기화
 
-**기존 컬렉션을 지우고** `notices`, `inquiries`, `faq`, `members`, `staff`, `cms`, `gallery`를 만듭니다. 복구할 수 없으니 URI가 이 공원 DB가 맞는지 확인하세요. 직원 비번은 bcrypt 해시로만 저장합니다.
+**기존 컬렉션을 지우고** `notices`, `inquiries`, `faq`, `staff`, `cms`, `gallery`를 만듭니다. 복구할 수 없으니 URI가 이 공원 DB가 맞는지 확인하세요. 직원 비번은 bcrypt 해시로만 저장합니다.
 
 ```bash
 MONGODB_URI="mongodb+srv://..." npm run seed
