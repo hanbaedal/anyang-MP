@@ -47,9 +47,49 @@ type DailyDoc = {
   publicPv: number;
   publicUv?: number;
   staffPv: number;
+  /** 관리자·업체 (admin 및 미분류 직원) */
+  adminPv?: number;
+  /** 경영자 (ceo) */
+  ceoPv?: number;
+  /** 슈퍼바이저 */
+  supervisorPv?: number;
   paths: Record<string, number>;
   updatedAt: Date;
 };
+
+type RolePvField = "adminPv" | "ceoPv" | "supervisorPv";
+
+function rolePvField(role: string | undefined | null): RolePvField {
+  if (role === "ceo") return "ceoPv";
+  if (role === "supervisor") return "supervisorPv";
+  return "adminPv";
+}
+
+/** 역할별 칸이 없는 예전 staffPv는 관리자·업체 막대로 합친다. */
+export function normalizeDayRolePvs(row: {
+  publicPv?: number;
+  publicUv?: number;
+  staffPv?: number;
+  adminPv?: number;
+  ceoPv?: number;
+  supervisorPv?: number;
+}) {
+  const publicPv = row.publicPv ?? 0;
+  const staffPv = row.staffPv ?? 0;
+  let adminPv = row.adminPv ?? 0;
+  let ceoPv = row.ceoPv ?? 0;
+  let supervisorPv = row.supervisorPv ?? 0;
+  const roleSum = adminPv + ceoPv + supervisorPv;
+  if (staffPv > roleSum) adminPv += staffPv - roleSum;
+  return {
+    publicUv: row.publicUv ?? 0,
+    publicPv,
+    adminPv,
+    ceoPv,
+    supervisorPv,
+    staffPv: Math.max(staffPv, adminPv + ceoPv + supervisorPv),
+  };
+}
 
 type PublicUvMarker = { _id: string; date: string; visitorId: string; at: Date };
 
@@ -64,20 +104,34 @@ type StaffPresenceDoc = {
   activeSeconds?: number;
 };
 
+type DailyIncField = "publicPv" | "staffPv" | "publicUv" | RolePvField;
+
 /** $inc와 $setOnInsert가 같은 칸을 만지면 MongoDB가 업데이트 전체를 거절한다. */
-function dailyCounterUpdate(incField: "publicPv" | "staffPv" | "publicUv", now?: Date) {
-  const setOnInsert: { publicPv?: number; publicUv?: number; staffPv?: number; paths: Record<string, number> } = {
+function dailyCounterUpdate(incFields: DailyIncField | DailyIncField[], now?: Date) {
+  const fields = Array.isArray(incFields) ? incFields : [incFields];
+  const setOnInsert: {
+    publicPv?: number;
+    publicUv?: number;
+    staffPv?: number;
+    adminPv?: number;
+    ceoPv?: number;
+    supervisorPv?: number;
+    paths: Record<string, number>;
+  } = {
     paths: {},
   };
-  if (incField !== "publicPv") setOnInsert.publicPv = 0;
-  if (incField !== "publicUv") setOnInsert.publicUv = 0;
-  if (incField !== "staffPv") setOnInsert.staffPv = 0;
+  const allDefaults: DailyIncField[] = ["publicPv", "publicUv", "staffPv", "adminPv", "ceoPv", "supervisorPv"];
+  for (const key of allDefaults) {
+    if (!fields.includes(key)) setOnInsert[key] = 0;
+  }
+  const $inc: Record<string, number> = {};
+  for (const key of fields) $inc[key] = 1;
   const update: {
     $inc: Record<string, number>;
     $set?: { updatedAt: Date };
     $setOnInsert: typeof setOnInsert;
   } = {
-    $inc: { [incField]: 1 },
+    $inc,
     $setOnInsert: setOnInsert,
   };
   if (now) update.$set = { updatedAt: now };
@@ -136,11 +190,10 @@ export async function trackPageView(input: {
     const pathKey = pathStatKey(pathname);
     const isStaff = Boolean(session);
     const col = db.collection<DailyDoc>("analytics_daily");
-    await col.updateOne(
-      { _id: date },
-      dailyCounterUpdate(isStaff ? "staffPv" : "publicPv", new Date()),
-      { upsert: true },
-    );
+    const inc = isStaff
+      ? (["staffPv", rolePvField(session?.role)] as DailyIncField[])
+      : ("publicPv" as const);
+    await col.updateOne({ _id: date }, dailyCounterUpdate(inc, new Date()), { upsert: true });
     if (!isStaff && isValidVisitorId(input.visitorId)) {
       await recordPublicVisitorForDay(date, input.visitorId!);
     }
@@ -244,6 +297,9 @@ export type AnalyticsDayRow = {
   date: string;
   publicUv: number;
   publicPv: number;
+  adminPv: number;
+  ceoPv: number;
+  supervisorPv: number;
   staffPv: number;
 };
 
@@ -362,9 +418,7 @@ export async function readAnalyticsDashboard(): Promise<AnalyticsDashboard> {
       },
       last30Days: daily.map((row) => ({
         date: row._id,
-        publicUv: row.publicUv ?? 0,
-        publicPv: row.publicPv ?? 0,
-        staffPv: row.staffPv ?? 0,
+        ...normalizeDayRolePvs(row),
       })),
       topPaths,
       recentLogins: recentLoginDocs.map((row) => ({

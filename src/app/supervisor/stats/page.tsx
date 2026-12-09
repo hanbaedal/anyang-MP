@@ -5,6 +5,14 @@ import { formatActiveDuration, readAnalyticsDashboard } from "@/lib/site-analyti
 
 export const dynamic = "force-dynamic";
 
+/** AMP-182: 최근 30일 추이 막대·범례 색 */
+const TREND_SERIES = [
+  { key: "publicPv" as const, labelKey: "supervisor.statsTrendPublic", color: "#1e3a8a" },
+  { key: "adminPv" as const, labelKey: "supervisor.statsTrendAdmin", color: "#eab308" },
+  { key: "ceoPv" as const, labelKey: "supervisor.statsTrendCeo", color: "#38bdf8" },
+  { key: "supervisorPv" as const, labelKey: "supervisor.statsTrendSupervisor", color: "#ef4444" },
+];
+
 export async function generateMetadata() {
   const locale = await readLocale();
   return { title: t(locale, "supervisor.stats") };
@@ -19,7 +27,10 @@ export default async function SupervisorStatsPage() {
   await requireSupervisor();
   const locale = await readLocale();
   const data = await readAnalyticsDashboard();
-  const maxDay = Math.max(1, ...data.last30Days.map((d) => d.publicPv + d.staffPv));
+  const maxDay = Math.max(
+    1,
+    ...data.last30Days.map((d) => d.publicPv + d.adminPv + d.ceoPv + d.supervisorPv),
+  );
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 pb-28">
@@ -78,12 +89,21 @@ export default async function SupervisorStatsPage() {
 
       <section className="space-y-3">
         <h2 className="font-medium text-primary">{t(locale, "supervisor.statsTrend")}</h2>
+        <p className="text-sm text-muted-foreground">{t(locale, "supervisor.statsTrendHint")}</p>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {TREND_SERIES.map((series) => (
+            <li key={series.key} className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: series.color }} />
+              {t(locale, series.labelKey)}
+            </li>
+          ))}
+        </ul>
         {data.last30Days.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t(locale, "supervisor.statsEmpty")}</p>
         ) : (
           <ul className="space-y-2">
             {data.last30Days.map((day) => {
-              const total = day.publicPv + day.staffPv;
+              const total = day.publicPv + day.adminPv + day.ceoPv + day.supervisorPv;
               const w = Math.round((total / maxDay) * 100);
               return (
                 <li key={day.date} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-2 text-sm">
@@ -93,14 +113,15 @@ export default async function SupervisorStatsPage() {
                       className="flex h-full"
                       style={{ width: `${Math.max(w, total > 0 ? 4 : 0)}%` }}
                     >
-                      <span
-                        className="bg-primary/70"
-                        style={{ width: total ? `${(day.publicPv / total) * 100}%` : "0%" }}
-                      />
-                      <span
-                        className="bg-primary/30"
-                        style={{ width: total ? `${(day.staffPv / total) * 100}%` : "0%" }}
-                      />
+                      {TREND_SERIES.map((series) => (
+                        <span
+                          key={series.key}
+                          style={{
+                            backgroundColor: series.color,
+                            width: total ? `${(day[series.key] / total) * 100}%` : "0%",
+                          }}
+                        />
+                      ))}
                     </div>
                   </div>
                   <span className="tabular-nums text-right text-xs text-muted-foreground">
