@@ -110,18 +110,24 @@ export default async function SupervisorStatsPage() {
                   <span className="tabular-nums text-muted-foreground">{day.date.slice(5)}</span>
                   <div className="h-2 overflow-hidden rounded-full bg-muted">
                     <div
-                      className="flex h-full"
+                      className="flex h-full min-w-0"
                       style={{ width: `${Math.max(w, total > 0 ? 4 : 0)}%` }}
                     >
-                      {TREND_SERIES.map((series) => (
-                        <span
-                          key={series.key}
-                          style={{
-                            backgroundColor: series.color,
-                            width: total ? `${(day[series.key] / total) * 100}%` : "0%",
-                          }}
-                        />
-                      ))}
+                      {TREND_SERIES.map((series) => {
+                        const value = day[series.key];
+                        if (value <= 0) return null;
+                        return (
+                          <span
+                            key={series.key}
+                            className="h-full min-w-0"
+                            title={`${t(locale, series.labelKey)}: ${value.toLocaleString("ko-KR")}`}
+                            style={{
+                              backgroundColor: series.color,
+                              flex: `${value} 0 0`,
+                            }}
+                          />
+                        );
+                      })}
                     </div>
                   </div>
                   <span className="tabular-nums text-right text-xs text-muted-foreground">

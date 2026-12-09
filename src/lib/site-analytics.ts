@@ -60,12 +60,23 @@ type DailyDoc = {
 type RolePvField = "adminPv" | "ceoPv" | "supervisorPv";
 
 function rolePvField(role: string | undefined | null): RolePvField {
-  if (role === "ceo") return "ceoPv";
-  if (role === "supervisor") return "supervisorPv";
-  return "adminPv";
+  switch (role) {
+    case "ceo":
+      return "ceoPv";
+    case "supervisor":
+      return "supervisorPv";
+    case "admin":
+    default:
+      // admin·업체 등 그 외 직원 세션
+      return "adminPv";
+  }
 }
 
-/** 역할별 칸이 없는 예전 staffPv는 관리자·업체 막대로 합친다. */
+/**
+ * 막대용 역할 PV는 적재된 칸만 쓴다.
+ * 예전 staffPv 잔량을 adminPv로 합치지 않는다 — 미분류를 관리자·업체로 위장하면 범례와 어긋난다.
+ * 오른쪽 숫자용 staffPv는 역할 합보다 작지 않게 유지한다.
+ */
 export function normalizeDayRolePvs(row: {
   publicPv?: number;
   publicUv?: number;
@@ -76,18 +87,17 @@ export function normalizeDayRolePvs(row: {
 }) {
   const publicPv = row.publicPv ?? 0;
   const staffPv = row.staffPv ?? 0;
-  let adminPv = row.adminPv ?? 0;
-  let ceoPv = row.ceoPv ?? 0;
-  let supervisorPv = row.supervisorPv ?? 0;
+  const adminPv = row.adminPv ?? 0;
+  const ceoPv = row.ceoPv ?? 0;
+  const supervisorPv = row.supervisorPv ?? 0;
   const roleSum = adminPv + ceoPv + supervisorPv;
-  if (staffPv > roleSum) adminPv += staffPv - roleSum;
   return {
     publicUv: row.publicUv ?? 0,
     publicPv,
     adminPv,
     ceoPv,
     supervisorPv,
-    staffPv: Math.max(staffPv, adminPv + ceoPv + supervisorPv),
+    staffPv: Math.max(staffPv, roleSum),
   };
 }
 
