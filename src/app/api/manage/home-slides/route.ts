@@ -81,13 +81,17 @@ export async function PUT(request: Request) {
 
   const nextSlides: HomeIntroSlide[] = [];
   const seenSrc = new Set<string>();
+  let droppedByAllowlist = 0;
 
   for (const raw of body.slides) {
     if (!raw || typeof raw !== "object") continue;
     const row = raw as Record<string, unknown>;
     const src = String(row.src ?? "").trim();
     // AMP-157: normalizeSlide와 동일 allowlist (/uploads|/api/uploads|/images)
-    if (!isPersistableHomeIntroSlideSrc(src)) continue;
+    if (!isPersistableHomeIntroSlideSrc(src)) {
+      droppedByAllowlist += 1;
+      continue;
+    }
     if (seenSrc.has(src)) continue;
     if (nextSlides.length >= HOME_INTRO_SLIDES_MAX) break;
     seenSrc.add(src);
@@ -130,7 +134,17 @@ export async function PUT(request: Request) {
     // AMP-157: 공개 홈·CMS 미리보기 iframe이 최신 슬라이드를 읽도록
     revalidatePath("/", "layout");
     revalidatePath("/", "page");
-    return NextResponse.json({ ok: true, settings });
+    const warning =
+      droppedByAllowlist > 0
+        ? `허용되지 않은 경로의 슬라이드 ${droppedByAllowlist}장은 저장에서 제외했습니다. (/uploads·/api/uploads·/images만 가능)`
+        : undefined;
+    return NextResponse.json({
+      ok: true,
+      settings,
+      ...(warning
+        ? { warning, droppedCount: droppedByAllowlist }
+        : {}),
+    });
   } catch (error) {
     console.error("[home-slides] put failed", error);
     return NextResponse.json(

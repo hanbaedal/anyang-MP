@@ -12,6 +12,8 @@ import {
   defaultHomeHeroTextScale,
   defaultHomeIntroHeroCopy,
   HOME_INTRO_HERO_COPY_LIMITS,
+  HOME_INTRO_SLIDE_FALLBACK_ALT,
+  HOME_INTRO_SLIDE_FALLBACK_SRC,
   HOME_INTRO_SLIDE_SRC_REJECT_MSG,
   HOME_INTRO_SLIDES_MAX,
   isPersistableHomeIntroSlideSrc,
@@ -65,6 +67,13 @@ function slideIdForPhoto(photo: GalleryPhoto) {
   return `gallery:${photo.id}`;
 }
 
+function previewSlidesPayload(list: HomeIntroSlide[]) {
+  if (list.length === 0) {
+    return [{ src: HOME_INTRO_SLIDE_FALLBACK_SRC, alt: HOME_INTRO_SLIDE_FALLBACK_ALT }];
+  }
+  return list.map((s) => ({ src: s.src, alt: s.alt }));
+}
+
 export function ManageHomeCms({
   initial,
   onPersisted,
@@ -96,11 +105,13 @@ export function ManageHomeCms({
   const [filter, setFilter] = useState<Filter>("전경");
   const [loadingGallery, setLoadingGallery] = useState(true);
   const [galleryError, setGalleryError] = useState("");
-  const [status, setStatus] = useState<"idle" | "busy" | "ok" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "busy" | "ok" | "error" | "warn">("idle");
   const [message, setMessage] = useState("");
   const [dirty, setDirty] = useState(false);
   const [frameRev, setFrameRev] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const slidesRef = useRef(slides);
+  slidesRef.current = slides;
   const busy = status === "busy";
 
   const isHomeContentSlot = activeKey === "home.slides" || Boolean(activeKey && activeKey in HOME_CMS_SLOT_META);
@@ -145,6 +156,8 @@ export function ManageHomeCms({
             textColor: heroTextColor[field],
           });
         }
+        // 저장 전 슬라이드 드래프트도 iframe 재로드 후 다시 맞춤
+        postToFrame({ type: "anyang-cms-slides", slides: previewSlidesPayload(slidesRef.current) });
       }
       if (data?.type === "anyang-cms-select" && data.key) {
         const key = data.key;
@@ -206,6 +219,10 @@ export function ManageHomeCms({
 
   function bumpFrame() {
     setFrameRev((n) => n + 1);
+  }
+
+  function syncSlidesPreview(list: HomeIntroSlide[]) {
+    postToFrame({ type: "anyang-cms-slides", slides: previewSlidesPayload(list) });
   }
 
   const editingSocialId = socialIdFromHomeSlotKey(activeKey);
@@ -329,6 +346,8 @@ export function ManageHomeCms({
     setDirty(true);
     setMessage("슬라이드 목록을 바꿨습니다. 저장을 눌러 공개 홈에 반영하세요.");
     setStatus("idle");
+    syncSlidesPreview(next);
+    bumpFrame();
   }
 
   async function save() {
@@ -343,6 +362,8 @@ export function ManageHomeCms({
       const json = (await res.json()) as {
         ok?: boolean;
         error?: string;
+        warning?: string;
+        droppedCount?: number;
         settings?: HomeIntroSlidesSettings;
       };
       if (!res.ok || !json.ok || !json.settings) {
@@ -358,8 +379,13 @@ export function ManageHomeCms({
       if (json.settings.socialLinks?.length) setSocialLinks(json.settings.socialLinks);
       onPersisted?.(json.settings);
       setDirty(false);
-      setMessage("저장했습니다. 미리보기와 공개 홈에 반영됩니다.");
-      setStatus("ok");
+      if (json.warning) {
+        setMessage(`저장했습니다. ${json.warning}`);
+        setStatus("warn");
+      } else {
+        setMessage("저장했습니다. 미리보기와 공개 홈에 반영됩니다.");
+        setStatus("ok");
+      }
       bumpFrame();
     } catch {
       setMessage("네트워크 오류입니다.");
@@ -373,6 +399,8 @@ export function ManageHomeCms({
     setDirty(true);
     setMessage("슬라이드에서 제거했습니다. 저장을 눌러 반영하세요.");
     setStatus("idle");
+    syncSlidesPreview(next);
+    bumpFrame();
   }
 
   const slotMeta =
@@ -568,7 +596,13 @@ export function ManageHomeCms({
               <p
                 className={cn(
                   "text-center text-xs",
-                  status === "error" ? "text-destructive" : status === "ok" ? "text-green-700" : "text-muted-foreground",
+                  status === "error"
+                    ? "text-destructive"
+                    : status === "warn"
+                      ? "text-amber-800"
+                      : status === "ok"
+                        ? "text-green-700"
+                        : "text-muted-foreground",
                 )}
               >
                 {message}

@@ -38,7 +38,7 @@ export function HomeViewSlides({
   paused?: boolean;
   cmsEdit?: boolean;
 }) {
-  const n = photos.length;
+  const [livePhotos, setLivePhotos] = useState(photos);
   // track: [clone last, ...photos, clone first] → real slides at positions 1..n
   const [pos, setPos] = useState(1);
   const [animating, setAnimating] = useState(true);
@@ -49,6 +49,34 @@ export function HomeViewSlides({
   const jumping = useRef(false);
   /** 전환 중 추가 +1 금지 — 클론 밖으로 나가지 않게 */
   const advanceLocked = useRef(false);
+  const n = livePhotos.length;
+
+  useEffect(() => {
+    setLivePhotos(photos);
+    setPos(1);
+    setPaintKey((k) => k + 1);
+  }, [photos]);
+
+  useEffect(() => {
+    if (!cmsEdit || typeof window === "undefined") return;
+    function onMessage(event: MessageEvent) {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data as { type?: string; slides?: ViewSlide[] };
+      if (data?.type !== "anyang-cms-slides" || !Array.isArray(data.slides)) return;
+      const next = data.slides
+        .filter((row): row is ViewSlide => Boolean(row && typeof row.src === "string" && row.src.trim()))
+        .map((row) => ({ src: row.src.trim(), alt: String(row.alt ?? "").trim() }));
+      setLivePhotos(next);
+      jumping.current = false;
+      advanceLocked.current = false;
+      setAnimating(false);
+      setPos(1);
+      setPaintKey((k) => k + 1);
+      setResumeKey((k) => k + 1);
+    }
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [cmsEdit]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -153,7 +181,7 @@ export function HomeViewSlides({
   if (!n) return null;
 
   const trackCount = n < 2 ? n : n + 2;
-  const track = n < 2 ? photos : [photos[n - 1], ...photos, photos[0]];
+  const track = n < 2 ? livePhotos : [livePhotos[n - 1], ...livePhotos, livePhotos[0]];
   const rawPos = n < 2 ? 0 : reduceMotion ? 1 : pos;
   const showPos = n < 2 ? 0 : clampTrackPos(rawPos, n);
 

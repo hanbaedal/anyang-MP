@@ -65,5 +65,12 @@ export async function DELETE(request: Request) {
   const id = new URL(request.url).searchParams.get("id") ?? "";
   const result = await deleteGalleryPhoto(id);
   if (!result.ok) return NextResponse.json(result, { status: 400 });
-  return NextResponse.json(result);
+  const removed = "homeSlidesRemoved" in result ? result.homeSlidesRemoved : 0;
+  return NextResponse.json({
+    ...result,
+    warning:
+      removed > 0
+        ? `홈 전경 슬라이드에서도 ${removed}장을 함께 제거했습니다. 공개 홈에 바로 반영됩니다.`
+        : undefined,
+  });
 }

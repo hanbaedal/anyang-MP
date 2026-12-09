@@ -297,6 +297,21 @@ async function removeGalleryUploadFiles(src: string) {
   await deleteUploadObject(`uploads/${thumbRel}`);
 }
 
+async function pruneHomeIntroSlidesForGalleryPhoto(id: string, src: string) {
+  try {
+    const { removeHomeIntroSlidesMatching } = await import("./home-intro-slides");
+    const { revalidatePath } = await import("next/cache");
+    const pruned = await removeHomeIntroSlidesMatching({ src, galleryId: id });
+    if (!pruned) return 0;
+    revalidatePath("/", "layout");
+    revalidatePath("/", "page");
+    return pruned.removed;
+  } catch (error) {
+    console.error("[gallery] home intro slide prune failed", error);
+    return 0;
+  }
+}
+
 export async function deleteGalleryPhoto(id: string) {
   if (hasMongo()) {
     await ensureMongoMaterialized();
@@ -308,7 +323,8 @@ export async function deleteGalleryPhoto(id: string) {
     const result = await db.collection("gallery").deleteOne({ id });
     if (result.deletedCount < 1) return { ok: false as const, error: "사진을 찾지 못했습니다." };
     await removeGalleryUploadFiles(src);
-    return { ok: true as const };
+    const homeSlidesRemoved = await pruneHomeIntroSlidesForGalleryPhoto(id, src);
+    return { ok: true as const, homeSlidesRemoved };
   }
 
   const items = await listGallery();
@@ -317,5 +333,6 @@ export async function deleteGalleryPhoto(id: string) {
   if (next.length === items.length) return { ok: false as const, error: "사진을 찾지 못했습니다." };
   await persistLocal(next);
   if (target) await removeGalleryUploadFiles(target.src);
-  return { ok: true as const };
+  const homeSlidesRemoved = await pruneHomeIntroSlidesForGalleryPhoto(id, target?.src ?? "");
+  return { ok: true as const, homeSlidesRemoved };
 }

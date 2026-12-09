@@ -74,7 +74,14 @@ async function parseSettingsResponse(res: Response): Promise<{
   return { ok: true, status: res.status, settings: json.settings };
 }
 
-export function ManageHomeHero({ initial }: { initial: HomeHeroSettings }) {
+export function ManageHomeHero({
+  initial,
+  foregroundSlideCount = 0,
+}: {
+  initial: HomeHeroSettings;
+  /** 홈 CMS 전경 슬라이드 장수 — 1장 이상이면 공개 홈은 영상 대신 슬라이드 우선 */
+  foregroundSlideCount?: number;
+}) {
   const [settings, setSettings] = useState(initial);
   const [selectedId, setSelectedId] = useState(initial.activeSetId || initial.sets[0]?.id || "");
   const [pendingVideo, setPendingVideo] = useState<File | null>(null);
@@ -84,6 +91,7 @@ export function ManageHomeHero({ initial }: { initial: HomeHeroSettings }) {
   const [message, setMessage] = useState("");
   const savedAtLabel = useSeoulDateLabel(settings.updatedAt);
   const busy = status === "busy";
+  const slidesPreferOverVideo = foregroundSlideCount >= 1;
 
   const pendingVideoUrl = useMemo(
     () => (pendingVideo ? URL.createObjectURL(pendingVideo) : null),
@@ -255,6 +263,25 @@ export function ManageHomeHero({ initial }: { initial: HomeHeroSettings }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-3 py-6 sm:px-4">
+      {slidesPreferOverVideo ? (
+        <div
+          role="status"
+          className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-950"
+        >
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex rounded bg-amber-200 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-amber-950">
+              전경 슬라이드 우선
+            </span>
+            <span className="font-medium">공개 홈은 현재 전경 슬라이드를 보여 줍니다.</span>
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-amber-900/90">
+            홈페이지관리에 전경 슬라이드가 {foregroundSlideCount}장 있어, 아래에서 영상을 공개해도 손님
+            화면에는 영상이 가려집니다. 영상을 메인으로 쓰려면 홈 CMS에서 전경 슬라이드를 모두 비운 뒤
+            저장하세요.
+          </p>
+        </div>
+      ) : null}
+
       <p className="text-xs leading-relaxed text-muted-foreground">
         영상·음악은 최대 {HOME_HERO_MAX_SETS}세트까지 보관합니다. 위에서 등록한 뒤, 아래 카드를 고르고{" "}
         <strong className="font-medium text-foreground">공개</strong> 스위치로 홈에 올립니다. 한 번에 하나만
@@ -413,8 +440,23 @@ export function ManageHomeHero({ initial }: { initial: HomeHeroSettings }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-medium">선택 미리보기 · {selected.label}</h2>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
-                <span className="text-muted-foreground">{selectedIsActive ? "공개" : "비공개"}</span>
+              <label
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-2 text-sm",
+                  slidesPreferOverVideo && "opacity-80",
+                )}
+                title={
+                  slidesPreferOverVideo
+                    ? "전경 슬라이드가 있어 공개해도 손님 홈에는 영상이 보이지 않습니다."
+                    : undefined
+                }
+              >
+                <span className="text-muted-foreground">
+                  {selectedIsActive ? "공개" : "비공개"}
+                  {slidesPreferOverVideo ? (
+                    <span className="ml-1 text-[11px] text-amber-800">(슬라이드 우선)</span>
+                  ) : null}
+                </span>
                 <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
                   <input
                     type="checkbox"
@@ -423,7 +465,13 @@ export function ManageHomeHero({ initial }: { initial: HomeHeroSettings }) {
                     checked={selectedIsActive}
                     disabled={busy}
                     onChange={(e) => void togglePublic(e.target.checked)}
-                    aria-label={selectedIsActive ? "홈 공개 해제" : "홈에 공개"}
+                    aria-label={
+                      selectedIsActive
+                        ? "홈 공개 해제"
+                        : slidesPreferOverVideo
+                          ? "홈에 공개 (전경 슬라이드가 우선되어 영상은 가려짐)"
+                          : "홈에 공개"
+                    }
                   />
                   <span
                     className={cn(

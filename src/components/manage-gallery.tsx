@@ -187,11 +187,32 @@ export function ManageGallery({
   }
 
   async function onDelete(id: string) {
-    if (!confirm("이 사진을 지울까요?")) return;
+    if (!confirm("이 사진을 지울까요? 홈 전경으로 쓰인 경우 해당 슬라이드도 함께 빠집니다.")) return;
     setBusy(true);
-    await fetch(`/api/manage/gallery?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    await refresh();
-    setBusy(false);
+    try {
+      const res = await fetch(`/api/manage/gallery?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        homeSlidesRemoved?: number;
+        warning?: string;
+      };
+      if (!res.ok || !json.ok) {
+        setMessage(json.error || "삭제에 실패했습니다.");
+        return;
+      }
+      setMessage(
+        json.warning ||
+          (json.homeSlidesRemoved && json.homeSlidesRemoved > 0
+            ? `삭제했습니다. 홈 전경 슬라이드 ${json.homeSlidesRemoved}장도 정리했습니다.`
+            : "삭제했습니다."),
+      );
+      await refresh();
+    } catch {
+      setMessage("네트워크 오류로 삭제하지 못했습니다.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function toggleTag(current: GalleryTag[], tag: GalleryTag) {

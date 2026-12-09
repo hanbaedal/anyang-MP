@@ -221,6 +221,51 @@ export async function removeHomeIntroSlideFile(src: string) {
   await deleteUploadObject(key);
 }
 
+/** 갤러리 src·/api 변형·gallery:id 를 동일 키로 맞춤 */
+export function normalizeHomeIntroSlideMatchKey(srcOrId: string): string {
+  const raw = String(srcOrId ?? "").trim();
+  if (!raw) return "";
+  if (raw.startsWith("gallery:")) return raw;
+  return raw.replace(/^\/api\/uploads\//, "/uploads/");
+}
+
+/**
+ * 갤러리 삭제·교체 시 홈 전경에서 동일 자산 참조를 제거.
+ * src·gallery:id 중 하나라도 맞으면 제외. 변경 없으면 null.
+ */
+export async function removeHomeIntroSlidesMatching(input: {
+  src?: string;
+  galleryId?: string;
+}): Promise<{ removed: number; settings: HomeIntroSlidesSettings } | null> {
+  const keys = new Set<string>();
+  const srcKey = normalizeHomeIntroSlideMatchKey(input.src ?? "");
+  if (srcKey) {
+    keys.add(srcKey);
+    if (srcKey.startsWith("/uploads/")) keys.add(`/api${srcKey}`);
+  }
+  if (input.galleryId) keys.add(`gallery:${input.galleryId}`);
+  if (keys.size === 0) return null;
+
+  const current = await getHomeIntroSlidesSettingsForWrite();
+  const nextSlides = current.slides
+    .filter((slide) => {
+      const idKey = normalizeHomeIntroSlideMatchKey(slide.id);
+      const slideSrc = normalizeHomeIntroSlideMatchKey(slide.src);
+      return !keys.has(idKey) && !keys.has(slideSrc);
+    })
+    .map((s, i) => ({ ...s, sort: i }));
+
+  const removed = current.slides.length - nextSlides.length;
+  if (removed < 1) return null;
+
+  const settings = await saveHomeIntroSlidesSettings({
+    ...current,
+    slides: nextSlides,
+    updatedAt: new Date().toISOString(),
+  });
+  return { removed, settings };
+}
+
 export function homeIntroSlidesToViewSlides(settings: HomeIntroSlidesSettings): ViewSlide[] {
   if (settings.slides.length > 0) {
     return settings.slides.map((s) => ({ src: s.src, alt: s.alt }));
