@@ -73,9 +73,9 @@ function rolePvField(role: string | undefined | null): RolePvField {
 }
 
 /**
- * 막대용 역할 PV는 적재된 칸만 쓴다.
- * 예전 staffPv 잔량을 adminPv로 합치지 않는다 — 미분류를 관리자·업체로 위장하면 범례와 어긋난다.
- * 오른쪽 숫자용 staffPv는 역할 합보다 작지 않게 유지한다.
+ * 역할 PV가 있으면 그대로 쓰고, staffPv − (admin+ceo+supervisor) 잔량은
+ * 미분류 직원으로 보고 관리자·업체(adminPv, 노랑)에 합친다.
+ * 막대 길이가 오른쪽 직원PV와 맞도록 한다. 오른쪽 staffPv는 역할 합보다 작지 않게 유지.
  */
 export function normalizeDayRolePvs(row: {
   publicPv?: number;
@@ -87,17 +87,18 @@ export function normalizeDayRolePvs(row: {
 }) {
   const publicPv = row.publicPv ?? 0;
   const staffPv = row.staffPv ?? 0;
-  const adminPv = row.adminPv ?? 0;
+  let adminPv = row.adminPv ?? 0;
   const ceoPv = row.ceoPv ?? 0;
   const supervisorPv = row.supervisorPv ?? 0;
   const roleSum = adminPv + ceoPv + supervisorPv;
+  if (staffPv > roleSum) adminPv += staffPv - roleSum;
   return {
     publicUv: row.publicUv ?? 0,
     publicPv,
     adminPv,
     ceoPv,
     supervisorPv,
-    staffPv: Math.max(staffPv, roleSum),
+    staffPv: Math.max(staffPv, adminPv + ceoPv + supervisorPv),
   };
 }
 
