@@ -5,10 +5,11 @@ import { formatActiveDuration, readAnalyticsDashboard } from "@/lib/site-analyti
 
 export const dynamic = "force-dynamic";
 
-/** AMP-182: 최근 30일 추이 막대·범례 색 */
+/** AMP-185: 최근 30일 추이 — 계정별 5시리즈 (게스트/관리자/운영자/경영자/슈퍼바이저) */
 const TREND_SERIES = [
   { key: "publicPv" as const, labelKey: "supervisor.statsTrendPublic", color: "#1e3a8a" },
   { key: "adminPv" as const, labelKey: "supervisor.statsTrendAdmin", color: "#eab308" },
+  { key: "operatorPv" as const, labelKey: "supervisor.statsTrendOperator", color: "#16a34a" },
   { key: "ceoPv" as const, labelKey: "supervisor.statsTrendCeo", color: "#38bdf8" },
   { key: "supervisorPv" as const, labelKey: "supervisor.statsTrendSupervisor", color: "#ef4444" },
 ];
@@ -29,7 +30,7 @@ export default async function SupervisorStatsPage() {
   const data = await readAnalyticsDashboard();
   const maxDay = Math.max(
     1,
-    ...data.last30Days.map((d) => d.publicPv + d.adminPv + d.ceoPv + d.supervisorPv),
+    ...data.last30Days.map((d) => d.publicPv + d.adminPv + d.operatorPv + d.ceoPv + d.supervisorPv),
   );
 
   return (
@@ -103,7 +104,7 @@ export default async function SupervisorStatsPage() {
         ) : (
           <ul className="space-y-2">
             {data.last30Days.map((day) => {
-              const total = day.publicPv + day.adminPv + day.ceoPv + day.supervisorPv;
+              const total = day.publicPv + day.adminPv + day.operatorPv + day.ceoPv + day.supervisorPv;
               const w = Math.round((total / maxDay) * 100);
               return (
                 <li key={day.date} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-2 text-sm">

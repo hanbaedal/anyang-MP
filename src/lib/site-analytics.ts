@@ -47,34 +47,46 @@ type DailyDoc = {
   publicPv: number;
   publicUv?: number;
   staffPv: number;
-  /** 관리자·업체 (admin 및 미분류 직원) */
+  /** 관리자 (ahnyang001) 및 미분류 직원 잔량 */
   adminPv?: number;
+  /** 운영자 (ahnyang005) — admin 역할과 DB상 같더라도 계정으로 분리 */
+  operatorPv?: number;
   /** 경영자 (ceo) */
   ceoPv?: number;
-  /** 슈퍼바이저 */
+  /** 슈퍼바이저 (hanbaedal) */
   supervisorPv?: number;
   paths: Record<string, number>;
   updatedAt: Date;
 };
 
-type RolePvField = "adminPv" | "ceoPv" | "supervisorPv";
+type RolePvField = "adminPv" | "operatorPv" | "ceoPv" | "supervisorPv";
 
-function rolePvField(role: string | undefined | null): RolePvField {
-  switch (role) {
+/** AMP-185: 추이 막대는 세션 role이 아니라 로그인 계정(username)으로 나눈다. */
+const TREND_ACCOUNT_PV: Record<string, RolePvField> = {
+  ahnyang001: "adminPv",
+  ahnyang005: "operatorPv",
+  ceo: "ceoPv",
+  hanbaedal: "supervisorPv",
+};
+
+function rolePvField(session: SessionUser | null | undefined): RolePvField {
+  const username = session?.username?.trim().toLowerCase() ?? "";
+  if (username && TREND_ACCOUNT_PV[username]) return TREND_ACCOUNT_PV[username];
+  // 매핑 밖 계정: role 힌트로 보조. 그 외·미분류는 관리자(노랑) leftover와 동일.
+  switch (session?.role) {
     case "ceo":
       return "ceoPv";
     case "supervisor":
       return "supervisorPv";
     case "admin":
     default:
-      // admin·업체 등 그 외 직원 세션
       return "adminPv";
   }
 }
 
 /**
- * 역할 PV가 있으면 그대로 쓰고, staffPv − (admin+ceo+supervisor) 잔량은
- * 미분류 직원으로 보고 관리자·업체(adminPv, 노랑)에 합친다.
+ * 역할 PV가 있으면 그대로 쓰고, staffPv − (admin+operator+ceo+supervisor) 잔량은
+ * 미분류 직원으로 보고 관리자(adminPv, 노랑)에 합친다.
  * 막대 길이가 오른쪽 직원PV와 맞도록 한다. 오른쪽 staffPv는 역할 합보다 작지 않게 유지.
  */
 export function normalizeDayRolePvs(row: {
@@ -82,23 +94,26 @@ export function normalizeDayRolePvs(row: {
   publicUv?: number;
   staffPv?: number;
   adminPv?: number;
+  operatorPv?: number;
   ceoPv?: number;
   supervisorPv?: number;
 }) {
   const publicPv = row.publicPv ?? 0;
   const staffPv = row.staffPv ?? 0;
   let adminPv = row.adminPv ?? 0;
+  const operatorPv = row.operatorPv ?? 0;
   const ceoPv = row.ceoPv ?? 0;
   const supervisorPv = row.supervisorPv ?? 0;
-  const roleSum = adminPv + ceoPv + supervisorPv;
+  const roleSum = adminPv + operatorPv + ceoPv + supervisorPv;
   if (staffPv > roleSum) adminPv += staffPv - roleSum;
   return {
     publicUv: row.publicUv ?? 0,
     publicPv,
     adminPv,
+    operatorPv,
     ceoPv,
     supervisorPv,
-    staffPv: Math.max(staffPv, adminPv + ceoPv + supervisorPv),
+    staffPv: Math.max(staffPv, adminPv + operatorPv + ceoPv + supervisorPv),
   };
 }
 
@@ -125,13 +140,22 @@ function dailyCounterUpdate(incFields: DailyIncField | DailyIncField[], now?: Da
     publicUv?: number;
     staffPv?: number;
     adminPv?: number;
+    operatorPv?: number;
     ceoPv?: number;
     supervisorPv?: number;
     paths: Record<string, number>;
   } = {
     paths: {},
   };
-  const allDefaults: DailyIncField[] = ["publicPv", "publicUv", "staffPv", "adminPv", "ceoPv", "supervisorPv"];
+  const allDefaults: DailyIncField[] = [
+    "publicPv",
+    "publicUv",
+    "staffPv",
+    "adminPv",
+    "operatorPv",
+    "ceoPv",
+    "supervisorPv",
+  ];
   for (const key of allDefaults) {
     if (!fields.includes(key)) setOnInsert[key] = 0;
   }
@@ -202,7 +226,7 @@ export async function trackPageView(input: {
     const isStaff = Boolean(session);
     const col = db.collection<DailyDoc>("analytics_daily");
     const inc = isStaff
-      ? (["staffPv", rolePvField(session?.role)] as DailyIncField[])
+      ? (["staffPv", rolePvField(session)] as DailyIncField[])
       : ("publicPv" as const);
     await col.updateOne({ _id: date }, dailyCounterUpdate(inc, new Date()), { upsert: true });
     if (!isStaff && isValidVisitorId(input.visitorId)) {
@@ -309,6 +333,7 @@ export type AnalyticsDayRow = {
   publicUv: number;
   publicPv: number;
   adminPv: number;
+  operatorPv: number;
   ceoPv: number;
   supervisorPv: number;
   staffPv: number;
