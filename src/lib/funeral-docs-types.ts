@@ -1,3 +1,5 @@
+import type { FuneralDocsKoField } from "@/lib/cms-types";
+
 /** PDF로 제공하는 공공서류 (홈페이지관리에서 등록) */
 export const FUNERAL_DOC_IDS = ["death", "family", "police", "cremation"] as const;
 
@@ -28,22 +30,14 @@ export const FUNERAL_MANAGE_DOC_IDS: FuneralDocId[] = [
   "police",
 ];
 
-export type FuneralDocRow =
-  | { type: "download"; docId: FuneralDocId }
-  | { type: "text"; i18n: "fun.docId" };
+export const FUNERAL_BURIAL_ROWS: FuneralDocsKoField[] = ["death", "family", "idLine", "police"];
 
-export const FUNERAL_BURIAL_ROWS: FuneralDocRow[] = [
-  { type: "download", docId: "death" },
-  { type: "download", docId: "family" },
-  { type: "text", i18n: "fun.docId" },
-  { type: "download", docId: "police" },
-];
-
-export const FUNERAL_CREMATION_ROWS: FuneralDocRow[] = [
-  { type: "download", docId: "death" },
-  { type: "download", docId: "cremation" },
-  { type: "download", docId: "family" },
-  { type: "download", docId: "police" },
+export const FUNERAL_CREMATION_ROWS: FuneralDocsKoField[] = [
+  "death",
+  "cremation",
+  "family",
+  "idCopyLine",
+  "police",
 ];
 
 export function isFuneralDocId(value: string): value is FuneralDocId {

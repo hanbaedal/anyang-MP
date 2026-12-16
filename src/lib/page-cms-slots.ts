@@ -170,7 +170,7 @@ export function parsePageCmsSlotKey(key: string): PageCmsSlotMeta | null {
     };
   }
 
-  const funeralTextM = /^page\.funeral\.docs\.(burialTitle|cremationTitle|hint|death|family|idLine|police|cremation)$/.exec(
+  const funeralTextM = /^page\.funeral\.docs\.(burialTitle|cremationTitle|hint|death|family|idLine|idCopyLine|police|cremation)$/.exec(
     key,
   );
   if (funeralTextM) {

@@ -198,7 +198,7 @@ export function defaultCmsPage(slug: CmsSlug): CmsPage {
 
 const CMS_TITLE_ALIASES: Partial<Record<CmsSlug, string[]>> = {
   services: ["서비스", "Services", "服务"],
-  funeral: ["장례·안치", "장례 절차", "Funeral", "Funeral and interment", "葬礼", "葬礼与安葬", "葬礼·安置"],
+  funeral: ["이용절차", "How to use", "使用手续", "장례·안치", "장례 절차", "Funeral", "Funeral and interment", "葬礼", "葬礼与安葬", "葬礼·安置"],
 };
 
 function currentCmsTitle(slug: CmsSlug, title: string) {

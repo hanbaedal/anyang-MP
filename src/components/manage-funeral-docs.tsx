@@ -91,7 +91,7 @@ export function ManageFuneralDocs({ initial }: { initial: FuneralDocFile[] }) {
         setMessage(json.error || "업로드에 실패했습니다.");
         return;
       }
-      setMessage("저장했습니다. 공개 이용절차의 매장·화장 서류 목록에 바로 반영됩니다.");
+      setMessage("저장했습니다. (공개 화면에는 PDF가 표시되지 않습니다.)");
       await refresh();
     } finally {
       setBusyId(null);
@@ -121,8 +121,8 @@ export function ManageFuneralDocs({ initial }: { initial: FuneralDocFile[] }) {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        등록 서류는 아래 4종입니다. 한 번 올리면 공개 페이지의 「매장 시 서류」「화장 시 서류」에 각각 필요한 항목으로
-        표시됩니다. PDF 올리기 버튼을 누르면 바로 파일을 고를 수 있습니다.
+        등록 서류는 아래 4종입니다. 공개 안치절차 화면의 「매장시 서류」「화장시 서류」에는 PDF 링크가 표시되지 않고
+        서류 목록 문구만 보입니다(등록한 PDF는 보관용으로 유지됩니다).
       </p>
       {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
       <ul className="space-y-3">

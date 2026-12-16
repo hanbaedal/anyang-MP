@@ -10,7 +10,7 @@ export const CMS_SLUGS = [
   { slug: "procedure", label: "분양 절차", i18n: "nav.procedure" },
   { slug: "fees", label: "관리비", i18n: "nav.fees" },
   { slug: "services", label: "이용안내", i18n: "nav.services" },
-  { slug: "funeral", label: "이용절차", i18n: "nav.funeral" },
+  { slug: "funeral", label: "안치절차", i18n: "nav.funeral" },
 ] as const;
 
 export type CmsSlug = (typeof CMS_SLUGS)[number]["slug"];
@@ -41,6 +41,7 @@ export type FuneralDocsKoField =
   | "death"
   | "family"
   | "idLine"
+  | "idCopyLine"
   | "police"
   | "cremation";
 

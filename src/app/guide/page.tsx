@@ -10,7 +10,6 @@ import { FuneralAttachedOrbit } from "@/components/funeral-attached-orbit";
 import { ServicesAttachedCards } from "@/components/services-attached-cards";
 import { getCmsPageLocalized } from "@/lib/cms";
 import { resolveFuneralDocsDisplay } from "@/lib/funeral-docs-cms";
-import { funeralDocsById } from "@/lib/funeral-docs";
 import { t } from "@/lib/i18n";
 import { readLocale } from "@/lib/i18n-server";
 import { listNoticesLocalized } from "@/lib/notices";
@@ -47,12 +46,11 @@ export async function generateMetadata() {
 
 export default async function GuideHubPage() {
   const locale = await readLocale();
-  const [procedure, fees, services, funeral, docs, notices] = await Promise.all([
+  const [procedure, fees, services, funeral, notices] = await Promise.all([
     getCmsPageLocalized("procedure", locale),
     getCmsPageLocalized("fees", locale),
     getCmsPageLocalized("services", locale),
     getCmsPageLocalized("funeral", locale),
-    funeralDocsById(),
     listNoticesLocalized(locale),
   ]);
 
@@ -175,7 +173,7 @@ export default async function GuideHubPage() {
             }))}
             cmsTextStyles={funeral.textStyles}
           />
-          <FuneralDocList locale={locale} docs={docs} labels={docLabels} />
+          <FuneralDocList labels={docLabels} />
           <Prose>
             {funeral.body?.trim() ? (
               <CmsBodyMark

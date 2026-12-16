@@ -340,7 +340,7 @@ export const NAV: NavItem[] = [
       { href: "/guide/procedure", label: "분양 절차", i18n: "nav.procedure" },
       { href: "/guide/fees", label: "관리비", i18n: "nav.fees" },
       { href: "/guide/services", label: "이용안내", i18n: "nav.services" },
-      { href: "/guide/funeral", label: "이용절차", i18n: "nav.funeral" },
+      { href: "/guide/funeral", label: "안치절차", i18n: "nav.funeral" },
     ],
   },
   {

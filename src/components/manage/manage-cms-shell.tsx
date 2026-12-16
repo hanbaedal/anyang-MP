@@ -173,7 +173,7 @@ export function ManageCmsShell({
           {page.slug === "funeral" && funeralDocs ? (
             <div className="mx-auto w-full max-w-[100rem] space-y-3 border-t px-4 py-8">
               <h2 className="text-base font-medium">공공서류 PDF (4종)</h2>
-              <p className="text-sm text-muted-foreground">이용절차 카드 아래 공개 화면에 표시됩니다.</p>
+              <p className="text-sm text-muted-foreground">안치절차 카드 아래 공개 화면에 표시됩니다.</p>
               <ManageFuneralDocs initial={funeralDocs} />
             </div>
           ) : null}

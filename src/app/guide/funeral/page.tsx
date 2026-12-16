@@ -7,7 +7,6 @@ import { FuneralDocList } from "@/components/funeral-doc-list";
 import { Prose } from "@/components/page-hero";
 import { loadCmsPageForView } from "@/lib/cms-page-view";
 import { resolveFuneralDocsDisplay } from "@/lib/funeral-docs-cms";
-import { funeralDocsById } from "@/lib/funeral-docs";
 import { SITE } from "@/lib/site";
 import { t } from "@/lib/i18n";
 import { readLocale } from "@/lib/i18n-server";
@@ -34,7 +33,6 @@ export default async function FuneralPage({
   const locale = await readLocale();
   const cmsEdit = await readCmsEditEnabled(searchParams);
   const { cms, displayLocale } = await loadCmsPageForView("funeral", locale, cmsEdit);
-  const docs = await funeralDocsById();
   const items = (cms.items?.length
     ? cms.items
     : FUNERAL_FALLBACK.map((row) => ({
@@ -70,7 +68,7 @@ export default async function FuneralPage({
           cmsEditMarkers={cmsEdit}
           cmsTextStyles={cms.textStyles}
         />
-        <FuneralDocList locale={displayLocale} docs={docs} labels={docLabels} cmsEditMarkers={cmsEdit} />
+        <FuneralDocList labels={docLabels} cmsEditMarkers={cmsEdit} />
         <Prose>
           {cms.body?.trim() ? (
             <CmsBodyMark cmsSlug="funeral" locale={displayLocale} textStyles={cms.textStyles} cmsEditMarkers={cmsEdit} text={cms.body} />

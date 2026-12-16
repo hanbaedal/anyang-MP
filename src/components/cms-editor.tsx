@@ -298,7 +298,7 @@ export function CmsEditor({ initial }: { initial: CmsPage }) {
                                 : page.slug === "services"
                                   ? `이용안내 카드 사진 ${index + 1}`
                                   : page.slug === "funeral"
-                                    ? `이용절차 단계 사진 ${index + 1}`
+                                    ? `안치절차 단계 사진 ${index + 1}`
                                     : `카드 사진 ${index + 1}`}
                         </p>
                         <p className="text-xs text-muted-foreground">
