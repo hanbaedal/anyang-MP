@@ -341,8 +341,13 @@ export const NAV: NavItem[] = [
       { href: "/guide/fees", label: "관리비", i18n: "nav.fees" },
       { href: "/guide/services", label: "이용안내", i18n: "nav.services" },
       { href: "/guide/funeral", label: "이용절차", i18n: "nav.funeral" },
-      { href: "/support/notices", label: "공지사항", i18n: "nav.notices" },
     ],
+  },
+  {
+    href: "/support/notices",
+    label: "공지사항",
+    i18n: "nav.notices",
+    tone: "support",
   },
   {
     href: "/sitemap",
@@ -359,7 +364,7 @@ export function publicGnbItems(): NavItem[] {
 
 /**
  * AMP-147/168: 로그인 역할별 GNB (게스트=공개 홈 메뉴만 · 레이아웃 변경 없음).
- * 공개 메뉴 순서: 공원소개 · 분양안내 · 갤러리 · 이용안내. 스태프 추가는 이용안내 오른쪽에 삽입. 사이트맵은 헤더 우측 유틸 유지.
+ * 공개 메뉴 순서: 공원소개 · 분양안내 · 갤러리 · 이용안내 · 공지사항. 스태프 추가는 공지사항 오른쪽에 삽입. 사이트맵은 헤더 우측 유틸 유지.
  */
 export function publicGnbItemsForRole(role?: Role | null, username?: string | null): NavItem[] {
   const items = [...publicGnbItems()];
@@ -434,9 +439,9 @@ export function publicGnbItemsForRole(role?: Role | null, username?: string | nu
   }
 
   if (!extras.length) return items;
-  const guideIdx = items.findIndex((item) => item.href === "/guide");
-  if (guideIdx < 0) return [...items, ...extras];
-  return [...items.slice(0, guideIdx + 1), ...extras, ...items.slice(guideIdx + 1)];
+  const noticesIdx = items.findIndex((item) => item.href === "/support/notices");
+  if (noticesIdx < 0) return [...items, ...extras];
+  return [...items.slice(0, noticesIdx + 1), ...extras, ...items.slice(noticesIdx + 1)];
 }
 
 /** 모바일 가로 스와이프 — 공개 하위(없으면 상위, 사이트맵 제외). 리모델링·분양가·문의는 내비에서만 제외 */
