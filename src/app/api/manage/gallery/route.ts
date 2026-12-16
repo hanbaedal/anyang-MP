@@ -12,7 +12,8 @@ export async function GET() {
 
 function parseTags(raw: unknown): GalleryTag[] {
   const list = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [];
-  return list.filter((tag): tag is GalleryTag => GALLERY_TAGS.includes(tag as GalleryTag));
+  const valid = list.filter((tag): tag is GalleryTag => GALLERY_TAGS.includes(tag as GalleryTag));
+  return GALLERY_TAGS.filter((tag) => valid.includes(tag));
 }
 
 export async function POST(request: Request) {
@@ -43,20 +44,31 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const guard = await requireStaffApi();
   if (guard.error) return guard.error;
-  const body = (await request.json()) as {
-    id?: string;
-    alt?: string;
-    description?: string;
-    tags?: string[];
-  };
+  let body: { id?: string; alt?: string; description?: string; tags?: string[] };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return NextResponse.json({ ok: false, error: "요청 형식이 올바르지 않습니다." }, { status: 400 });
+  }
   if (!body.id) return NextResponse.json({ ok: false, error: "사진이 없습니다." }, { status: 400 });
-  const result = await updateGalleryPhoto(body.id, {
-    alt: body.alt,
-    description: body.description,
-    tags: parseTags(body.tags),
-  });
-  if (!result.ok) return NextResponse.json(result, { status: 400 });
-  return NextResponse.json(result);
+  try {
+    const result = await updateGalleryPhoto(body.id, {
+      alt: body.alt,
+      description: body.description,
+      tags: Array.isArray(body.tags) ? parseTags(body.tags) : undefined,
+    });
+    if (!result.ok) return NextResponse.json(result, { status: 400 });
+    const { revalidatePath } = await import("next/cache");
+    revalidatePath("/lots", "layout");
+    revalidatePath("/gallery");
+    return NextResponse.json(result);
+  } catch (error) {
+    console.error("[manage/gallery] PATCH failed", error);
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : "저장에 실패했습니다." },
+      { status: 500 },
+    );
+  }
 }
 
 export async function DELETE(request: Request) {

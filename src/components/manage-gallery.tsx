@@ -45,6 +45,10 @@ export function ManageGallery({
   const [viewIndex, setViewIndex] = useState(0);
   const [stripStart, setStripStart] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
+  const [dirtyIds, setDirtyIds] = useState<Set<string>>(() => new Set());
+  const [rowStatus, setRowStatus] = useState<Record<string, { kind: "ok" | "error"; text: string }>>({});
+  const [pinnedIds, setPinnedIds] = useState<Set<string>>(() => new Set());
+  const [savingId, setSavingId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -55,8 +59,14 @@ export function ManageGallery({
 
   async function refresh() {
     const res = await fetch("/api/manage/gallery");
+    if (!res.ok) return;
     const json = (await res.json()) as { items?: GalleryPhoto[] };
-    if (json.items) setItems(json.items);
+    if (json.items) {
+      setItems(json.items);
+      setDirtyIds(new Set());
+      setPinnedIds(new Set());
+      setRowStatus({});
+    }
   }
 
   async function saveGalleryHero(nextHero = heroImage) {
@@ -170,20 +180,59 @@ export function ManageGallery({
     }
   }
 
-  async function onSave(item: GalleryPhoto) {
-    setBusy(true);
-    await fetch("/api/manage/gallery", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: item.id,
-        alt: item.alt,
-        description: item.description ?? "",
-        tags: item.tags,
-      }),
+  function setStatus(id: string, status: { kind: "ok" | "error"; text: string } | null) {
+    setRowStatus((prev) => {
+      const next = { ...prev };
+      if (status) next[id] = status;
+      else delete next[id];
+      return next;
     });
-    await refresh();
-    setBusy(false);
+  }
+
+  async function onSave(item: GalleryPhoto) {
+    setSavingId(item.id);
+    setStatus(item.id, null);
+    try {
+      const res = await fetch("/api/manage/gallery", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: item.id,
+          alt: item.alt,
+          description: item.description ?? "",
+          tags: item.tags,
+        }),
+      });
+      let json: { ok?: boolean; error?: string; photo?: GalleryPhoto } = {};
+      try {
+        json = (await res.json()) as typeof json;
+      } catch {
+        /* non-JSON error page */
+      }
+      if (res.status === 401) {
+        setStatus(item.id, { kind: "error", text: "로그인이 만료되어 저장하지 못했습니다. 다시 로그인한 뒤 저장해 주세요." });
+        return;
+      }
+      if (!res.ok || !json.ok || !json.photo) {
+        setStatus(item.id, { kind: "error", text: json.error || `저장에 실패했습니다. (오류 ${res.status})` });
+        return;
+      }
+      const saved = json.photo;
+      setItems((rows) => rows.map((row) => (row.id === saved.id ? { ...row, ...saved } : row)));
+      setDirtyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+      setStatus(item.id, {
+        kind: "ok",
+        text: `저장했습니다. (${saved.tags.length ? saved.tags.join(" · ") : "분류 없음"}) 분양안내에 바로 반영됩니다.`,
+      });
+    } catch {
+      setStatus(item.id, { kind: "error", text: "네트워크 오류로 저장하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요." });
+    } finally {
+      setSavingId(null);
+    }
   }
 
   async function onDelete(id: string) {
@@ -221,9 +270,13 @@ export function ManageGallery({
 
   function patchItem(id: string, patch: Partial<GalleryPhoto>) {
     setItems((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+    setDirtyIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+    setPinnedIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+    setStatus(id, null);
   }
 
-  const visible = filter === "전체" ? items : items.filter((item) => item.tags.includes(filter));
+  const visible =
+    filter === "전체" ? items : items.filter((item) => item.tags.includes(filter) || pinnedIds.has(item.id));
   const total = visible.length;
   const safeIndex = total ? Math.min(viewIndex, total - 1) : 0;
   const current = total ? visible[safeIndex] : null;
@@ -231,6 +284,7 @@ export function ManageGallery({
   useEffect(() => {
     setViewIndex(0);
     setStripStart(0);
+    setPinnedIds(new Set());
   }, [filter]);
 
   useEffect(() => {
@@ -327,16 +381,26 @@ export function ManageGallery({
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" disabled={busy} onClick={() => void onSave(item)}>
-            저장
+          <Button type="button" size="sm" disabled={busy || savingId !== null} onClick={() => void onSave(item)}>
+            {savingId === item.id ? "저장 중…" : "저장"}
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void onDelete(item.id)}>
+          <Button type="button" size="sm" variant="outline" disabled={busy || savingId !== null} onClick={() => void onDelete(item.id)}>
             삭제
           </Button>
           <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void onDownload(item)}>
             다운로드
           </Button>
         </div>
+        {rowStatus[item.id] ? (
+          <p
+            role="status"
+            className={`text-sm ${rowStatus[item.id]!.kind === "error" ? "text-destructive" : "text-emerald-700"}`}
+          >
+            {rowStatus[item.id]!.text}
+          </p>
+        ) : dirtyIds.has(item.id) ? (
+          <p className="text-xs text-amber-700">변경했습니다. 「저장」을 눌러야 분양안내에 반영됩니다.</p>
+        ) : null}
       </>
     );
   }
