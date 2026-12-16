@@ -1653,6 +1653,10 @@
   word-break: keep-all;
 }
 
+.funeral-doc-stripe {
+  background-color: var(--funeral-doc-stripe, color-mix(in srgb, #fff 40%, transparent));
+}
+
 .fun-orbit-panel {
   position: relative;
   z-index: 2;

@@ -25,8 +25,19 @@ import {
   pageSlotItemTitle,
   pageSlotTitle,
 } from "@/lib/page-cms-slots";
-import { ManageFuneralDocPdfPanel } from "@/components/manage/manage-funeral-doc-pdf-panel";
 import { FUNERAL_DOCS_I18N } from "@/lib/funeral-docs-cms";
+import { CmsHexColorField } from "@/components/manage/cms-hex-color-field";
+import { FuneralGradientPreview } from "@/components/manage/funeral-gradient-preview";
+import {
+  FUNERAL_CARD_GRADIENT_DIRS,
+  FUNERAL_DOC_BG_FIELD,
+  FUNERAL_DOC_BOXES,
+  FUNERAL_DOC_BOX_LABEL,
+  funeralCardDefaultColors,
+  normalizeFuneralCardGradientDir,
+  normalizeFuneralDocBgColor,
+  type FuneralDocBox,
+} from "@/lib/funeral-doc-box-color";
 import { PAGE_CMS_PUBLIC_PATH } from "@/lib/page-cms-path";
 import { t } from "@/lib/i18n";
 import { uploadOriginalUrl } from "@/lib/media";
@@ -109,6 +120,24 @@ export function ManagePageCms({
         }
         for (const patch of buildPageCmsTextPatches(current)) {
           postToFrame({ type: "anyang-cms-patch", key: patch.key, text: patch.text });
+        }
+        if (current.slug === "funeral") {
+          for (const box of FUNERAL_DOC_BOXES) {
+            postToFrame({
+              type: "anyang-cms-funeral-doc-bg",
+              box,
+              color: current.funeralDocs?.[FUNERAL_DOC_BG_FIELD[box]] ?? "",
+            });
+          }
+          for (const item of current.items ?? []) {
+            postToFrame({
+              type: "anyang-cms-funeral-card-bg",
+              itemId: item.id,
+              bgFrom: item.bgFrom,
+              bgTo: item.bgTo,
+              bgDir: item.bgDir,
+            });
+          }
         }
       }
       if (data?.type === "anyang-cms-select" && data.key) {
@@ -195,6 +224,53 @@ export function ManagePageCms({
     });
     markDirty();
     postToFrame({ type: "anyang-cms-patch", key, text: normalized });
+  }
+
+  function patchFuneralDocBg(box: FuneralDocBox, hex: string) {
+    const field = FUNERAL_DOC_BG_FIELD[box];
+    const color = normalizeFuneralDocBgColor(hex);
+    setPage((prev) => {
+      const docs = { ...(prev.funeralDocs ?? {}) };
+      if (color) docs[field] = color;
+      else delete docs[field];
+      return { ...prev, funeralDocs: docs };
+    });
+    markDirty();
+    postToFrame({ type: "anyang-cms-funeral-doc-bg", box, color });
+  }
+
+  function patchItemGradient(
+    itemId: string,
+    patch: { bgFrom?: string; bgTo?: string; bgDir?: string } | "reset",
+  ) {
+    const current = pageRef.current.items.find((row) => row.id === itemId);
+    if (!current) return;
+    const merged =
+      patch === "reset"
+        ? {}
+        : {
+            bgFrom: patch.bgFrom !== undefined ? patch.bgFrom : current.bgFrom,
+            bgTo: patch.bgTo !== undefined ? patch.bgTo : current.bgTo,
+            bgDir: patch.bgDir !== undefined ? patch.bgDir : current.bgDir,
+          };
+    setPage((prev) => ({
+      ...prev,
+      items: prev.items.map((item) => {
+        if (item.id !== itemId) return item;
+        const rest = { ...item };
+        delete rest.bgFrom;
+        delete rest.bgTo;
+        delete rest.bgDir;
+        return {
+          ...rest,
+          ...("bgFrom" in merged && merged.bgFrom ? { bgFrom: merged.bgFrom } : {}),
+          ...("bgTo" in merged && merged.bgTo ? { bgTo: merged.bgTo } : {}),
+          ...("bgDir" in merged && merged.bgDir ? { bgDir: merged.bgDir } : {}),
+        };
+      }),
+    }));
+    markDirty();
+    postToFrame({ type: "anyang-cms-funeral-card-bg", itemId, ...merged });
   }
 
   function patchBodyImage(src: string) {
@@ -347,6 +423,81 @@ export function ManagePageCms({
     return "";
   }
 
+  function renderFuneralCardGradient(itemId: string) {
+    const index = Math.max(0, page.items.findIndex((row) => row.id === itemId));
+    const item = page.items[index];
+    if (!item) return null;
+    const [defFrom, defTo] = funeralCardDefaultColors(index);
+    const from = normalizeFuneralDocBgColor(item.bgFrom);
+    const to = normalizeFuneralDocBgColor(item.bgTo);
+    const dir = normalizeFuneralCardGradientDir(item.bgDir);
+    const custom = Boolean(from && to);
+    return (
+      <div className="space-y-2 border-t pt-3">
+        <p className="text-sm font-semibold text-primary">카드 배경 그라데이션</p>
+        <CmsHexColorField
+          label="시작 색"
+          value={from}
+          defaultHex={defFrom}
+          disabled={busy}
+          onChange={(hex) =>
+            patchItemGradient(
+              itemId,
+              hex ? { bgFrom: hex, bgTo: to || defTo, bgDir: dir } : { bgFrom: "", bgTo: "" },
+            )
+          }
+        />
+        <CmsHexColorField
+          label="끝 색"
+          value={to}
+          defaultHex={defTo}
+          disabled={busy}
+          onChange={(hex) =>
+            patchItemGradient(
+              itemId,
+              hex ? { bgFrom: from || defFrom, bgTo: hex, bgDir: dir } : { bgFrom: "", bgTo: "" },
+            )
+          }
+        />
+        <label className="flex items-center gap-2 text-sm">
+          <span className="font-semibold text-primary">방향</span>
+          <select
+            className="h-10 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50"
+            disabled={busy}
+            value={dir}
+            onChange={(e) =>
+              patchItemGradient(itemId, {
+                bgFrom: from || defFrom,
+                bgTo: to || defTo,
+                bgDir: e.target.value,
+              })
+            }
+          >
+            {FUNERAL_CARD_GRADIENT_DIRS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {custom ? (
+          <FuneralGradientPreview bgFrom={from} bgTo={to} bgDir={dir} sample={item.title || "미리보기"} />
+        ) : (
+          <p className="text-xs text-muted-foreground">미설정 — 기본 파스텔 그라데이션을 사용합니다.</p>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={busy || !custom}
+          onClick={() => patchItemGradient(itemId, "reset")}
+        >
+          기본 그라데이션으로
+        </Button>
+      </div>
+    );
+  }
+
   function renderItemCardPanel(itemId: string) {
     const item = page.items.find((row) => row.id === itemId);
     if (!item) {
@@ -395,6 +546,7 @@ export function ManagePageCms({
             ) : null}
           </div>
         ) : null}
+        {slug === "funeral" ? renderFuneralCardGradient(itemId) : null}
       </div>
     );
   }
@@ -404,12 +556,17 @@ export function ManagePageCms({
     if (isItemCard && editingItem) {
       return renderItemCardPanel(editingItem.id);
     }
-    if (parsedSlot?.kind === "funeralDocPdf" && parsedSlot.funeralDocId) {
+    if (parsedSlot?.kind === "funeralDocBg" && parsedSlot.funeralDocBox) {
+      const box = parsedSlot.funeralDocBox;
+      const saved = normalizeFuneralDocBgColor(page.funeralDocs?.[FUNERAL_DOC_BG_FIELD[box]]);
       return (
-        <ManageFuneralDocPdfPanel
-          docId={parsedSlot.funeralDocId}
+        <CmsHexColorField
+          label={`${FUNERAL_DOC_BOX_LABEL[box]} 박스 배경색`}
+          value={saved}
+          defaultHex="#e8f4fb"
           disabled={busy}
-          onChanged={() => setFrameRev((n) => n + 1)}
+          onChange={(hex) => patchFuneralDocBg(box, hex)}
+          resetLabel="기본색으로"
         />
       );
     }

@@ -18,7 +18,7 @@ function cmsPage(slug: (typeof CMS_SLUGS)[number]["slug"]): ManageNavItem {
 
 /**
  * 홈페이지 관리 서브메뉴 (AMP-72).
- * 순서 = 공개 GNB: 메인 전용 → 공원소개 → 분양안내 → 이용안내 → 갤러리.
+ * 순서 = 공개 GNB: 메인 전용 → 공원소개 → 분양안내 → 갤러리 → 이용안내 → 공지사항.
  * 숨김: 리모델링 · 분양가·잔여 · 문의.
  */
 export function manageNavItems(): ManageNavItem[] {
@@ -35,13 +35,14 @@ export function manageNavItems(): ManageNavItem[] {
     cmsPage("lawn"),
     cmsPage("burial"),
     cmsPage("columbarium"),
-    // 이용안내: 분양 절차 → 관리비 → 이용안내 → 이용절차 → 공지사항
+    // 갤러리
+    { href: "/manage/gallery", i18n: "manage.galleryAdmin" },
+    // 이용안내: 분양 절차 → 관리비 → 이용안내 → 안치절차
     cmsPage("procedure"),
     cmsPage("fees"),
     { href: "/manage/cms?slug=services", i18n: "manage.servicesPage" },
     cmsPage("funeral"),
+    // 공지사항 (최상위)
     { href: "/manage/notices", i18n: "manage.noticesPage" },
-    // 갤러리
-    { href: "/manage/gallery", i18n: "manage.galleryAdmin" },
   ];
 }

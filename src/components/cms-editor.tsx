@@ -50,7 +50,7 @@ export function CmsEditor({ initial }: { initial: CmsPage }) {
   const directionsPage = page.slug === "directions";
   const feesPage = page.slug === "fees";
   const servicesPage = page.slug === "services";
-  /** 이용절차는 카드 아래 안내 body·서류 유지 — body 칸 숨기지 않음 */
+  /** 안치절차는 카드 아래 안내 body·서류 유지 — body 칸 숨기지 않음 */
   const hideBodyField = feesPage || servicesPage;
 
   useEffect(() => {

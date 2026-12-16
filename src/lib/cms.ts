@@ -7,6 +7,7 @@ import { getDb, hasMongo } from "./mongo";
 import { FEATURES, SALE_STEPS, SITE } from "./site";
 import { PRICES, REMAINING } from "./facts";
 import { normalizeFuneralDocsKo } from "./funeral-docs-cms";
+import { normalizeFuneralCardGradient } from "./funeral-doc-box-color";
 import { alignPageCmsItemTextStyles, normalizePageCmsTextStyles } from "./page-cms-text-style";
 import { revalidateCmsPublicPages } from "./cms-revalidate";
 import { type CmsItem, type CmsLocaleFields, type CmsPage, type CmsSlug } from "./cms-types";
@@ -19,6 +20,13 @@ const ko = MESSAGES.ko;
 
 function nid() {
   return randomUUID();
+}
+
+/** 단계 카드 그라데이션 — 시작·끝 색이 모두 유효할 때만 저장/전달 */
+function cardGradientFields(item: Pick<CmsItem, "bgFrom" | "bgTo" | "bgDir"> | undefined): Partial<CmsItem> {
+  if (!item) return {};
+  const g = normalizeFuneralCardGradient(item);
+  return g ? { bgFrom: g.bgFrom, bgTo: g.bgTo, bgDir: g.bgDir } : {};
 }
 
 export function defaultCmsPage(slug: CmsSlug): CmsPage {
@@ -249,7 +257,7 @@ export function servicesNeedsCardMigration(page: CmsPage): boolean {
   return page.items.some((item) => item.galleryId === undefined);
 }
 
-/** AMP-89: 이용절차 — 빈 items이거나 galleryId 미정규화 (body는 안내문으로 유지) */
+/** AMP-89: 안치절차 — 빈 items이거나 galleryId 미정규화 (body는 안내문으로 유지) */
 export function funeralNeedsCardMigration(page: CmsPage): boolean {
   if (page.slug !== "funeral") return false;
   if (!page.items?.some((item) => String(item.title ?? "").trim() || String(item.text ?? "").trim())) return true;
@@ -320,7 +328,7 @@ export function ensureServicesCardItems(page: CmsPage): CmsPage {
   };
 }
 
-/** AMP-89: 이용절차 → 4 items (갤러리 링크). 본문(추가 안내)은 유지. */
+/** AMP-89: 안치절차 → 4 items (갤러리 링크). 본문(추가 안내)은 유지. */
 export function ensureFuneralCardItems(page: CmsPage): CmsPage {
   if (page.slug !== "funeral") return page;
   if (page.items?.some((item) => String(item.title ?? "").trim() || String(item.text ?? "").trim())) {
@@ -365,6 +373,7 @@ export function normalizeCmsPage(page: CmsPage): CmsPage {
     galleryId: item?.galleryId != null ? String(item.galleryId) : "",
     ...(item?.won != null ? { won: String(item.won) } : {}),
     ...(item?.remaining != null ? { remaining: String(item.remaining) } : {}),
+    ...cardGradientFields(item),
   }));
   const textStyles = alignPageCmsItemTextStyles(
     normalizePageCmsTextStyles(page.textStyles),
@@ -489,7 +498,12 @@ export async function getCmsPageLocalized(slug: CmsSlug, locale: Locale): Promis
     title: loc.title || page.title,
     lead: loc.lead || page.lead,
     body: loc.body || page.body,
-    items: loc.items?.length ? loc.items : page.items,
+    items: loc.items?.length
+      ? loc.items.map((item, index) => ({
+          ...item,
+          ...cardGradientFields(page.items.find((row) => row.id === item.id) ?? page.items[index]),
+        }))
+      : page.items,
   };
 }
 
@@ -636,6 +650,7 @@ async function writeCmsPageDocument(page: CmsPage) {
     const $unset: Record<string, ""> = {};
     if (!page.bodyImage) $unset.bodyImage = "";
     if (!page.heroImage) $unset.heroImage = "";
+    if (!page.funeralDocs) $unset.funeralDocs = "";
     const update =
       Object.keys($unset).length > 0 ? { $set: doc, $unset } : { $set: doc };
     await db.collection("cms").updateOne({ slug: page.slug }, update, { upsert: true });
@@ -667,6 +682,7 @@ export async function saveCmsPage(input: Omit<CmsPage, "updatedAt"> & { updatedA
       ...(galleryId ? { galleryId } : {}),
       won: item.won,
       remaining: item.remaining,
+      ...cardGradientFields(item),
     };
   });
   const textStyles = alignPageCmsItemTextStyles(

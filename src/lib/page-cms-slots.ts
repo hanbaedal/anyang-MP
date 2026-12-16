@@ -5,10 +5,9 @@ import { CMS_GALLERY_LINK_ITEM_SLUGS } from "@/lib/cms-types";
 import {
   FUNERAL_DOCS_KO_FIELDS,
   FUNERAL_DOCS_SLOT_LABELS,
-  pageSlotFuneralDocPdf,
   pageSlotFuneralDocsField,
 } from "@/lib/funeral-docs-cms";
-import { FUNERAL_DOC_IDS, FUNERAL_DOC_META, type FuneralDocId } from "@/lib/funeral-docs-types";
+import { FUNERAL_DOC_BOXES, FUNERAL_DOC_BOX_LABEL, type FuneralDocBox } from "@/lib/funeral-doc-box-color";
 import { MANAGE_VISUAL_CMS_SLUGS, type ManageVisualCmsSlug } from "@/lib/manage-visual-pages";
 
 export type PageCmsSlotKind =
@@ -21,7 +20,7 @@ export type PageCmsSlotKind =
   | "itemText"
   | "itemImage"
   | "funeralDocText"
-  | "funeralDocPdf";
+  | "funeralDocBg";
 
 const PAGE_TEXT_STYLE_KINDS = new Set<PageCmsSlotKind>([
   "title",
@@ -42,8 +41,12 @@ export type PageCmsSlotMeta = {
   slug: ManageVisualCmsSlug;
   itemId?: string;
   funeralDocField?: FuneralDocsKoField;
-  funeralDocId?: FuneralDocId;
+  funeralDocBox?: FuneralDocBox;
 };
+
+export function pageSlotFuneralDocBg(box: FuneralDocBox) {
+  return `page.funeral.docs.${box}BgColor`;
+}
 
 export function pageSlotTitle(slug: string) {
   return `page.${slug}.title`;
@@ -107,12 +110,12 @@ export function buildPageCmsSlotMeta(page: CmsPage): Record<string, PageCmsSlotM
         funeralDocField: field,
       };
     }
-    for (const docId of FUNERAL_DOC_IDS) {
-      meta[pageSlotFuneralDocPdf(docId)] = {
-        label: `${FUNERAL_DOC_META[docId].manageLabel} · PDF`,
-        kind: "funeralDocPdf",
+    for (const box of FUNERAL_DOC_BOXES) {
+      meta[pageSlotFuneralDocBg(box)] = {
+        label: `${FUNERAL_DOC_BOX_LABEL[box]} · 박스 배경색`,
+        kind: "funeralDocBg",
         slug,
-        funeralDocId: docId,
+        funeralDocBox: box,
       };
     }
   }
@@ -160,13 +163,13 @@ export function parsePageCmsSlotKey(key: string): PageCmsSlotMeta | null {
   const imgM = /^page\.([a-z]+)\.bodyImage$/.exec(key);
   if (imgM) return { label: "", kind: "bodyImage", slug: imgM[1] as ManageVisualCmsSlug };
 
-  const funeralPdfM = /^page\.funeral\.docs\.pdf\.(death|family|police|cremation)$/.exec(key);
-  if (funeralPdfM) {
+  const funeralBgM = /^page\.funeral\.docs\.(burial|cremation)BgColor$/.exec(key);
+  if (funeralBgM) {
     return {
       label: "",
-      kind: "funeralDocPdf",
+      kind: "funeralDocBg",
       slug: "funeral",
-      funeralDocId: funeralPdfM[1] as FuneralDocId,
+      funeralDocBox: funeralBgM[1] as FuneralDocBox,
     };
   }
 

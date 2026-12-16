@@ -55,7 +55,7 @@ export default async function ManageHomePage() {
             const title = copy?.title ?? cms?.label ?? item.i18n;
             const lead =
               cms?.slug === "funeral"
-                ? "절차 카드·안내 문구와 공공서류 PDF를 관리합니다."
+                ? "안치절차 카드·카드 배경, 매장시·화장시 서류 목록과 박스 배경색을 수정합니다."
                 : cms
                   ? "본문·항목을 수정합니다."
                   : (copy?.lead ?? "");

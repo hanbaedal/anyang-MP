@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { CmsPage } from "@/lib/cms-types";
+import { FUNERAL_DOCS_KO_FIELDS } from "@/lib/funeral-docs-cms";
 import { buildPageCmsSlotMeta, type PageCmsSlotKind } from "@/lib/page-cms-slots";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +23,7 @@ const KIND_ORDER: Record<PageCmsSlotKind, number> = {
   itemText: 6,
   itemImage: 7,
   funeralDocText: 8,
-  funeralDocPdf: 9,
+  funeralDocBg: 9,
 };
 
 export function CmsPageSlotSelect({
@@ -46,6 +47,11 @@ export function CmsPageSlotSelect({
         const oa = KIND_ORDER[ka] ?? 50;
         const ob = KIND_ORDER[kb] ?? 50;
         if (oa !== ob) return oa - ob;
+        const fa = meta[a]?.funeralDocField;
+        const fb = meta[b]?.funeralDocField;
+        if (fa && fb) {
+          return FUNERAL_DOCS_KO_FIELDS.indexOf(fa) - FUNERAL_DOCS_KO_FIELDS.indexOf(fb);
+        }
         return a.localeCompare(b, "ko");
       }),
     [meta],

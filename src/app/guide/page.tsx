@@ -1,3 +1,4 @@
+import type { CmsItem } from "@/lib/cms-types";
 import { CmsBodyMark } from "@/components/cms-body-mark";
 import { FuneralDocList } from "@/components/funeral-doc-list";
 import { NoticesList } from "@/components/notices-list";
@@ -94,7 +95,7 @@ export default async function GuideHubPage() {
 
   const funeralCards = (funeral.items?.length
     ? funeral.items
-    : FUNERAL_FALLBACK.map((row) => ({
+    : FUNERAL_FALLBACK.map((row): CmsItem => ({
         id: row.id,
         title: t(locale, row.titleKey),
         text:
@@ -170,10 +171,13 @@ export default async function GuideHubPage() {
               id: item.id || item.title,
               title: item.title,
               text: item.text,
+              bgFrom: item.bgFrom,
+              bgTo: item.bgTo,
+              bgDir: item.bgDir,
             }))}
             cmsTextStyles={funeral.textStyles}
           />
-          <FuneralDocList labels={docLabels} />
+          <FuneralDocList labels={docLabels} bgColors={funeral.funeralDocs} />
           <Prose>
             {funeral.body?.trim() ? (
               <CmsBodyMark

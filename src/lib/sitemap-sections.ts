@@ -59,9 +59,19 @@ function manageSitemapColumns(): SitemapColumn[] {
       children: items.slice(6, 9).map(toChild),
     },
     {
+      titleI18n: "nav.gallery",
+      href: "/gallery",
+      children: items.slice(9, 10).map(toChild),
+    },
+    {
       titleI18n: "sitemap.manageCol.guide",
       href: "/guide",
-      children: items.slice(9).map(toChild),
+      children: items.slice(10, 14).map(toChild),
+    },
+    {
+      titleI18n: "nav.notices",
+      href: "/support/notices",
+      children: items.slice(14).map(toChild),
     },
   ];
 }

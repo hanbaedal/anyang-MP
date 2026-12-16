@@ -1,3 +1,4 @@
+import type { CmsItem } from "@/lib/cms-types";
 import { PageCmsEditBridge } from "@/components/cms-edit/page-cms-edit-bridge";
 import { CmsBodyMark } from "@/components/cms-body-mark";
 import { CmsManagedPageHero } from "@/components/cms-managed-page-hero";
@@ -35,7 +36,7 @@ export default async function FuneralPage({
   const { cms, displayLocale } = await loadCmsPageForView("funeral", locale, cmsEdit);
   const items = (cms.items?.length
     ? cms.items
-    : FUNERAL_FALLBACK.map((row) => ({
+    : FUNERAL_FALLBACK.map((row): CmsItem => ({
         id: row.id,
         title: t(displayLocale, row.titleKey),
         text:
@@ -54,6 +55,9 @@ export default async function FuneralPage({
     id: item.id,
     title: item.title,
     text: item.text,
+    bgFrom: item.bgFrom,
+    bgTo: item.bgTo,
+    bgDir: item.bgDir,
   }));
 
   const docLabels = resolveFuneralDocsDisplay(displayLocale, cms.funeralDocs);
@@ -68,7 +72,7 @@ export default async function FuneralPage({
           cmsEditMarkers={cmsEdit}
           cmsTextStyles={cms.textStyles}
         />
-        <FuneralDocList labels={docLabels} cmsEditMarkers={cmsEdit} />
+        <FuneralDocList labels={docLabels} bgColors={cms.funeralDocs} cmsEditMarkers={cmsEdit} />
         <Prose>
           {cms.body?.trim() ? (
             <CmsBodyMark cmsSlug="funeral" locale={displayLocale} textStyles={cms.textStyles} cmsEditMarkers={cmsEdit} text={cms.body} />

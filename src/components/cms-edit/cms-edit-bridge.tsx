@@ -3,6 +3,10 @@
 import { useEffect } from "react";
 import { homeLeadToInnerHTML, inlineBreaksToInnerHTML, paragraphsToInnerHTML } from "@/lib/cms-edit-html";
 import {
+  applyFuneralCardGradientToElement,
+  applyFuneralDocBoxBgToElement,
+} from "@/lib/funeral-doc-box-color";
+import {
   applyHomeHeroSlotStyleToElement,
   patchHomeHeroCopyText,
   type HomeHeroFontPreset,
@@ -144,6 +148,22 @@ export function CmsEditBridge({ enabled }: { enabled: boolean }) {
           } else if (href) {
             el.setAttribute("title", href);
           }
+        }
+      }
+      if (data?.type === "anyang-cms-funeral-doc-bg") {
+        const msg = data as { box?: string; color?: string };
+        if (msg.box === "burial" || msg.box === "cremation") {
+          document
+            .querySelectorAll<HTMLElement>(`[data-funeral-doc-box="${msg.box}"]`)
+            .forEach((node) => applyFuneralDocBoxBgToElement(node, msg.color));
+        }
+      }
+      if (data?.type === "anyang-cms-funeral-card-bg") {
+        const msg = data as { itemId?: string; bgFrom?: string; bgTo?: string; bgDir?: string };
+        if (msg.itemId) {
+          document
+            .querySelectorAll<HTMLElement>(`[data-funeral-card-id="${CSS.escape(msg.itemId)}"]`)
+            .forEach((node) => applyFuneralCardGradientToElement(node, msg));
         }
       }
       if (data?.type === "anyang-cms-reload") {

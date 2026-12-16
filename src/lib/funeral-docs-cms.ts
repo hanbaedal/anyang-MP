@@ -1,5 +1,6 @@
 import type { FuneralDocsKo, FuneralDocsKoField } from "@/lib/cms-types";
 import type { FuneralDocId } from "@/lib/funeral-docs-types";
+import { normalizeFuneralDocBgColor } from "@/lib/funeral-doc-box-color";
 import { type Locale, t } from "@/lib/i18n";
 
 export const FUNERAL_DOCS_KO_FIELDS = [
@@ -70,6 +71,13 @@ export function normalizeFuneralDocsKo(raw?: FuneralDocsKo | null): FuneralDocsK
     const v = raw[field];
     if (v != null && String(v).trim()) {
       next[field] = String(v).trim();
+      any = true;
+    }
+  }
+  for (const bgField of ["burialBgColor", "cremationBgColor"] as const) {
+    const bg = normalizeFuneralDocBgColor(raw[bgField]);
+    if (bg) {
+      next[bgField] = bg;
       any = true;
     }
   }

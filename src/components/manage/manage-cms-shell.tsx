@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CmsWorkspaceSelect, type CmsWorkspace } from "@/components/manage/cms-workspace-select";
-import { ManageFuneralDocs } from "@/components/manage-funeral-docs";
 import { ManageHomeCms } from "@/components/manage/manage-home-cms";
 import { ManagePageCms } from "@/components/manage/manage-page-cms";
 import type { CmsPage } from "@/lib/cms-types";
-import type { FuneralDocFile } from "@/lib/funeral-docs-types";
 import type { HomeIntroSlidesSettings } from "@/lib/home-intro-slides-types";
 import { isManageVisualCmsSlug, type ManageVisualCmsSlug } from "@/lib/manage-visual-pages";
 import { pageSlotTitle } from "@/lib/page-cms-slots";
@@ -16,12 +14,10 @@ export function ManageCmsShell({
   homeInitial,
   initialSlug = null,
   initialPage = null,
-  initialFuneralDocs = null,
 }: {
   homeInitial: HomeIntroSlidesSettings | null;
   initialSlug?: ManageVisualCmsSlug | null;
   initialPage?: CmsPage | null;
-  initialFuneralDocs?: FuneralDocFile[] | null;
 }) {
   const router = useRouter();
   const [workspace, setWorkspace] = useState<CmsWorkspace>(
@@ -31,19 +27,12 @@ export function ManageCmsShell({
   const [homeLoading, setHomeLoading] = useState(false);
   const [page, setPage] = useState<CmsPage | null>(initialPage);
   const [displaySlug, setDisplaySlug] = useState<ManageVisualCmsSlug | null>(initialSlug);
-  const [funeralDocs, setFuneralDocs] = useState<FuneralDocFile[] | null>(initialFuneralDocs);
   const [pageFetching, setPageFetching] = useState(false);
 
   const pageCache = useRef(new Map<ManageVisualCmsSlug, CmsPage>());
-  const funeralCache = useRef<FuneralDocFile[] | null>(null);
-
   if (initialPage && initialSlug) {
     pageCache.current.set(initialSlug, initialPage);
   }
-  if (initialFuneralDocs) {
-    funeralCache.current = initialFuneralDocs;
-  }
-
   const loadHomeSettings = useCallback(async () => {
     if (homeSettings) return homeSettings;
     setHomeLoading(true);
@@ -65,9 +54,6 @@ export function ManageCmsShell({
     if (cached && !background) {
       setPage(cached);
       setDisplaySlug(slug);
-      if (slug === "funeral" && funeralCache.current) {
-        setFuneralDocs(funeralCache.current);
-      }
     } else if (!background) {
       setDisplaySlug(slug);
     }
@@ -80,16 +66,6 @@ export function ManageCmsShell({
         pageCache.current.set(slug, json.page);
         setPage(json.page);
         setDisplaySlug(slug);
-      }
-      if (slug === "funeral") {
-        const fd = await fetch("/api/manage/funeral-docs");
-        const fdJson = (await fd.json()) as { items?: FuneralDocFile[] };
-        if (fdJson.items) {
-          funeralCache.current = fdJson.items;
-          setFuneralDocs(fdJson.items);
-        }
-      } else {
-        setFuneralDocs(null);
       }
     } finally {
       setPageFetching(false);
@@ -170,13 +146,6 @@ export function ManageCmsShell({
               }}
             />
           </div>
-          {page.slug === "funeral" && funeralDocs ? (
-            <div className="mx-auto w-full max-w-[100rem] space-y-3 border-t px-4 py-8">
-              <h2 className="text-base font-medium">공공서류 PDF (4종)</h2>
-              <p className="text-sm text-muted-foreground">안치절차 카드 아래 공개 화면에 표시됩니다.</p>
-              <ManageFuneralDocs initial={funeralDocs} />
-            </div>
-          ) : null}
         </>
       ) : (
         <p className="p-6 text-sm text-muted-foreground">페이지를 불러오는 중…</p>

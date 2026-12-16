@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+import { funeralCardGradientCssVars } from "@/lib/funeral-doc-box-color";
 import { CmsInlineBreaks, Paragraphs } from "@/components/paragraphs";
 import { CmsItemImageSlot } from "@/components/cms-edit/cms-item-image-slot";
 import { useLocale } from "@/components/locale-provider";
@@ -12,6 +14,9 @@ export type FuneralOrbitItem = {
   id: string;
   title: string;
   text?: string;
+  bgFrom?: string;
+  bgTo?: string;
+  bgDir?: string;
 };
 
 /**
@@ -21,7 +26,7 @@ export type FuneralOrbitItem = {
 const SLOT_CLASS = ["fun-orbit-slot--n", "fun-orbit-slot--w", "fun-orbit-slot--e", "fun-orbit-slot--s"] as const;
 
 /**
- * AMP-131: 이용절차 — 중앙「안양공원」원 + 상하좌우 넓은 면(제목+설명) 첨부형.
+ * AMP-131: 안치절차 — 중앙「안양공원」원 + 상하좌우 넓은 면(제목+설명) 첨부형.
  */
 export function FuneralAttachedOrbit({
   hubTitle = SITE.shortName,
@@ -66,12 +71,16 @@ export function FuneralAttachedOrbit({
         const textColored = pageCmsTextStyleColorized(cmsTextStyles, textKey, locale);
         const tone = (index % 4) + 1;
         const body = item.text?.trim() ?? "";
+        const gradientVars = funeralCardGradientCssVars(item);
 
         return (
           <article
             key={item.id}
             role="listitem"
+            data-funeral-card-id={item.id}
+            data-funeral-card-tone={index}
             className={cn("fun-orbit-panel", `fun-orbit-panel--${tone}`, slot)}
+            style={Object.keys(gradientVars).length ? (gradientVars as CSSProperties) : undefined}
           >
             {cmsEditMarkers ? <CmsItemImageSlot cmsSlug="funeral" itemId={item.id} /> : null}
             <h3
