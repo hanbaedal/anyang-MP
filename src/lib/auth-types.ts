@@ -29,7 +29,7 @@ export function isStatusStaff(role: Role | string | undefined | null): role is "
 /**
  * AMP-147/168 역할 메뉴 매트릭스 (게스트 홈 레이아웃과 무관 — GNB만)
  * - guest: 공개 홈 메뉴만
- * - admin: 공개 + 홈페이지관리(CMS) + DM관리 — 업무/경영/슈퍼바이저 없음
+ * - admin: 공개 + 홈페이지관리(CMS) — DM/업무/경영/슈퍼바이저 없음
  * - ceo: 공개 + CMS + DM + 업무 + 경영관리
  * - supervisor: 위 + 슈퍼바이저
  * 사이트맵 유틸 링크는 헤더 우측 유지
@@ -40,9 +40,9 @@ export function canAccessHomepageManage(role?: Role | string | null) {
   return isCmsStaff(role);
 }
 
-/** DM관리(Solapi MMS) GNB — admin·ceo·supervisor */
+/** DM관리(Solapi MMS) GNB·페이지·API — ceo·supervisor만 (admin 제외) */
 export function canAccessDmManage(role?: Role | string | null) {
-  return isCmsStaff(role);
+  return isStatusStaff(role);
 }
 
 /**

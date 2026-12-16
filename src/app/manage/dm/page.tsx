@@ -1,7 +1,14 @@
+import { redirect } from "next/navigation";
+import { requireCmsStaff } from "@/lib/auth";
+import { canAccessDmManage } from "@/lib/auth-types";
 import { PageHero } from "@/components/page-hero";
 import { ManageDm } from "@/components/manage-dm";
 
-export default function ManageDmPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ManageDmPage() {
+  const session = await requireCmsStaff();
+  if (!canAccessDmManage(session.role)) redirect("/manage");
   return (
     <>
       <PageHero

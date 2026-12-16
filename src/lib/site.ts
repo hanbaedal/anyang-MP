@@ -323,6 +323,14 @@ export const NAV: NavItem[] = [
     ],
   },
   {
+    href: "/gallery",
+    label: "갤러리",
+    i18n: "nav.gallery",
+    tone: "gallery",
+    image: "/images/gallery-mound.jpg",
+    // 공개 서브메뉴 숨김 — 상위 클릭으로 /gallery 직행 (라우트·관리 유지)
+  },
+  {
     href: "/guide",
     label: "이용안내",
     i18n: "nav.guide",
@@ -335,14 +343,6 @@ export const NAV: NavItem[] = [
       { href: "/guide/funeral", label: "이용절차", i18n: "nav.funeral" },
       { href: "/support/notices", label: "공지사항", i18n: "nav.notices" },
     ],
-  },
-  {
-    href: "/gallery",
-    label: "갤러리",
-    i18n: "nav.gallery",
-    tone: "gallery",
-    image: "/images/gallery-mound.jpg",
-    // 공개 서브메뉴 숨김 — 상위 클릭으로 /gallery 직행 (라우트·관리 유지)
   },
   {
     href: "/sitemap",
@@ -359,7 +359,7 @@ export function publicGnbItems(): NavItem[] {
 
 /**
  * AMP-147/168: 로그인 역할별 GNB (게스트=공개 홈 메뉴만 · 레이아웃 변경 없음).
- * 스태프 추가는 갤러리 오른쪽에 삽입. 사이트맵은 헤더 우측 유틸 유지.
+ * 공개 메뉴 순서: 공원소개 · 분양안내 · 갤러리 · 이용안내. 스태프 추가는 이용안내 오른쪽에 삽입. 사이트맵은 헤더 우측 유틸 유지.
  */
 export function publicGnbItemsForRole(role?: Role | null, username?: string | null): NavItem[] {
   const items = [...publicGnbItems()];
@@ -434,9 +434,9 @@ export function publicGnbItemsForRole(role?: Role | null, username?: string | nu
   }
 
   if (!extras.length) return items;
-  const galleryIdx = items.findIndex((item) => item.href === "/gallery");
-  if (galleryIdx < 0) return [...items, ...extras];
-  return [...items.slice(0, galleryIdx + 1), ...extras, ...items.slice(galleryIdx + 1)];
+  const guideIdx = items.findIndex((item) => item.href === "/guide");
+  if (guideIdx < 0) return [...items, ...extras];
+  return [...items.slice(0, guideIdx + 1), ...extras, ...items.slice(guideIdx + 1)];
 }
 
 /** 모바일 가로 스와이프 — 공개 하위(없으면 상위, 사이트맵 제외). 리모델링·분양가·문의는 내비에서만 제외 */
